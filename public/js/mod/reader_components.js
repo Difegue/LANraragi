@@ -18,6 +18,17 @@ export function ToggleButton({ id, active, onClick, label }) {
         type="button" onClick=${onClick} value=${label} />`;
 }
 
+export function ToggleLink({ id, active, onClick, label, className }) {
+    return html`<a
+        class="${className} ${active ? "toggled" : ""}"
+        id=${id}
+        href="#"
+        style="padding:8px; font-size:14px"
+        onClick=${onClick}
+        title=${label}
+    ></a>`;
+}
+
 export function BookmarkButton() {
     const style = useComputed(() => {
         if (!isUserLogged()) {
