@@ -303,4 +303,15 @@ I18N.AutoNextPage = "[% c.lh('Auto Next Page') %]";
 I18N.ArchiveOverview = "[% c.lh('Archive Overview') %]";
 I18N.FullScreen = "[% c.lh('FullScreen') %]";
 
+I18N.AdminOptions = "[% c.lh("Admin Options") %]";
+
+I18N.EditTankoubon = "[% c.lh("Edit Tankoubon") %]";
+
+I18N.DeleteTankoubon = "[% c.lh("Delete Tankoubon") %]";
+I18N.DeleteArchive = "[% c.lh("Delete Archive") %]";
+
+I18N.Categories = "[% c.lh("Categories") %]";
+I18N.SelectNoCategory = "[% c.lh(" -- No Category -- ") %]";
+I18N.AddArchiveToCategory = "[% c.lh('Add Archive to Category') %]";
+
 export default I18N;
