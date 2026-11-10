@@ -14,6 +14,8 @@ import { batch, computed } from "@preact/signals";
 
 const html = htm.bind(h);
 
+const NESTED_INDENT = "\u00a0\u00a0\u00a0";
+
 /**
  * @param {string} id Archive or tankoubon id
  * @param {boolean} isTank Whether that id addresses a tankoubon
@@ -119,24 +121,26 @@ function ChapterSelector() {
         });
     }
 
-    /*
-        if (state.content.value.chapters) {
-            state.content.value.chapters.forEach((chapter) => {
-                const selected = (state.currentChapter && chapter.startPage === state.currentChapter.startPage) ? "selected" : "";
-                chapterOptions += `<option value="${chapter.startPage}" ${selected}>${chapter.name}</option>`;
+    /**
+     * @param {Array} chapters Chapters to render, along with their children
+     * @param {string} indent Text prefix marking a nested chapter
+     * @returns {Array} Preact <option> nodes, in the order they should be selectable
+     */
+    function chapterOptions(chapters, indent = "") {
+        return chapters.flatMap((chapter) => {
+            const options = [html`
+                <option
+                        value=${chapter.startPage}
+                        selected=${isSelectedChapter(chapter)}>${indent}${chapter.name}</option>
+            `];
 
-                if (chapter.chapters && chapter.chapters.length > 0) {
-                    chapter.chapters.forEach((subChapter) => {
-                        const subSelected = (state.currentChapter && subChapter.startPage === state.currentChapter.startPage) ? "selected" : "";
-                        chapterOptions += `<option value="${subChapter.startPage}" ${subSelected}>&nbsp;&nbsp;&nbsp;${subChapter.name}</option>`;
-                    });
-                }
-            });
-        }
+            if (chapter.chapters && chapter.chapters.length > 0) {
+                options.push(...chapterOptions(chapter.chapters, NESTED_INDENT));
+            }
 
-    } else {
-        $(".chapter-selector").html("");
-    }*/
+            return options;
+        });
+    }
 
     function editChapter(e) {
         e.preventDefault();
@@ -161,12 +165,7 @@ function ChapterSelector() {
         <div class="chapter-selector">
             ${shouldBeVisible.value && html`
                 <select class="favtag-btn" id="chapter-select" onchange=${e => gotoChapter(e)}>
-                    ${state.content.value.chapters.map((chapter) => html`
-                        <option
-                                value=${chapter.startPage}
-                                selected=${isSelectedChapter(chapter)}>${chapter.name}</option>
-                        <!-- TODO: Add subchapters (tanks) -->
-                    `)}
+                    ${chapterOptions(state.content.value.chapters)}
                 </select>
                 ${showEditControls && html`
                     <a class="fas fa-pencil-alt edit-toc" href="#" style="padding:8px; font-size:14px" title=${I18N.ReaderEditToc} onclick=${e => editChapter(e)}></a>
