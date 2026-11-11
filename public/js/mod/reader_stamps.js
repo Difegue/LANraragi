@@ -388,7 +388,13 @@ function handleMarkerContextMenu(option, index) {
 let lastStampPage = null;
 let lastStampDoublePage = null;
 
+let stampedPagesArchive = null;
+
 export function updateStamps(page) {
+    if (getArchiveForPage(page).arcId !== stampedPagesArchive) {
+        checkStampedPages();
+    }
+
     if (!state.infiniteScroll.value) {
         if (page !== lastStampPage || state.doublePageMode.value !== lastStampDoublePage) {
             // Page changed or double-page mode toggled: reload stamps
@@ -409,9 +415,19 @@ export function updateStamps(page) {
 }
 
 export function checkStampedPages() {
-    const { arcId, localPage } = getArchiveForPage(state.currentPage.value + 1);
+    const { arcId } = getArchiveForPage(state.currentPage.value + 1);
+
+    if (state.isTank && arcId === state.id) {
+        return Promise.resolve();
+    }
+
+    stampedPagesArchive = arcId;
     return Server.callAPI(`/api/archives/${arcId}/stamps/`, "GET", null, I18N.ServerInfoError,
         (data) => {
+            if (stampedPagesArchive !== arcId) {
+                return;
+            }
+
             state.stampedPages.value = data.result.sort().map(x => parseInt(x, 10));
         }
     );
