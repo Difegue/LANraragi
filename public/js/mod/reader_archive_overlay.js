@@ -60,12 +60,15 @@ function PageList() {
         return state.pages.value.length > 0;
     });
 
-    const pages = computed(() => {
-        let unfilteredPages = state.pages.value.slice(firstPage.value - 1, lastPage.value);
-        if (state.overlayFiltered.value) {
-            return unfilteredPages.filter((page, index) => state.stampedPages.value.includes(index));
+    const pages = computed(/** @return {Array<number>} */ () => {
+        const range = state.pages.value.slice(firstPage.value - 1, lastPage.value)
+            .map((_, index) => firstPage.value + index);
+
+        if (!state.overlayFiltered.value) {
+            return range;
         }
-        return unfilteredPages;
+
+        return range.filter((pageNumber) => state.stampedPages.value.includes(getArchiveForPage(pageNumber).localPage));
     });
 
     const thumbCss = localStorage.cropthumbs === "true" ? "id3" : "id3 nocrop";
@@ -82,8 +85,7 @@ function PageList() {
 
         ${isLoaded.value && html`
             <div class="page-list">
-                ${pages.value.map((page, index) => {
-                    const pageNumber = firstPage.value + index;
+                ${pages.value.map((pageNumber) => {
                     const { arcId, localPage } = getArchiveForPage(pageNumber);
 
                     return html`
