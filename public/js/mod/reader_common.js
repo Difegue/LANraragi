@@ -47,7 +47,7 @@ export let state = {
         findChapterForPage(state.currentPage.value + 1, state.content.value.chapters)
     ),
     showingSinglePage: signal(true), // TODO: compute
-    pageThumbnails: [],
+    pageThumbnails: signal(/** @type {Set<number>} */ new Set()),
     preloadedImg: {},
     preloadedSizes: {},
     archiveIndex: -1,
@@ -1428,50 +1428,63 @@ function findChapterForPage(page, chapters) {
     return null;
 }
 
-export function generateThumbnails() {
-    // Function to evaluate Minion job progress and update thumbnails as they are generated
-    const thumbProgress = function (notes) {
+function generateThumbnails() {
+
+    /**
+     * @param {Array<number>} indices 0-based page indices in reader (tank-wide, for tanks) order
+     */
+    function markThumbnailsReady(indices) {
+        const ready = new Set(state.pageThumbnails.peek());
+        indices.forEach((index) => {
+            if (Number.isInteger(index) && index >= 0) {
+                ready.add(index);
+            }
+        });
+        state.pageThumbnails.value = ready;
+    }
+
+    /**
+     * Function to evaluate Minion job progress and update thumbnails as they are generated
+     * @param {{ total_pages?: number, id?: string } & Object.<number, string> } notes
+     */
+    function thumbProgress(notes) {
         if (notes.total_pages === undefined || notes.id === undefined) { return; }
 
+        const startPage = state.isTank ?
+            state.content.value.chapters.find(ch => ch.id === notes.id).startPage :
+            1;
+
         // Look at all the numbered keys in notes, aka notes.1, notes.2..
+        const ready = [];
         for (let i = 1; i <= notes.total_pages; i++) {
             if (Object.hasOwn(notes, i) && notes[i] === "processed") {
-
-                const startPage = state.isTank ?
-                    state.content.value.chapters.find(ch => ch.id === notes.id).startPage :
-                    1;
-
-                const index = startPage + i - 2; // 0-based global
-                state.pageThumbnails.push(index);
-
-                // Live-update the page thumbnail in the overlay if it's visible
-                if ($(`#${index}_spinner`).attr("loaded") !== "true") {
-                    // Set image source to the thumbnail
-                    const thumbnailUrl = new LRR.ApiURL(`/api/archives/${notes.id}/thumbnail?page=${i}&cachebust=${Date.now()}`);
-                    $(`#${index}_thumb`).attr("src", thumbnailUrl);
-                    $(`#${index}_spinner`).attr("loaded", true);
-                    $(`#${index}_spinner`).hide();
-                }
+                ready.push(startPage + i - 2); // 0-based global
             }
         }
-    };
+        markThumbnailsReady(ready);
+    }
 
-    const fetchThumbsForArc = function(arc) {
+    /**
+     * @param {{id: string, startPage: number, endPage: number}} arc
+     */
+    function fetchThumbsForArc(arc) {
+        const coveredPages = [];
+        for (let idx = arc.startPage - 1; idx < arc.endPage; idx++) {
+            coveredPages.push(idx);
+        }
+
         fetch(new LRR.ApiURL(`/api/archives/${arc.id}/files/thumbnails`), {
             method: "POST",
         })
             .then(response => {
                 if (response.status === 200) {
                     // Thumbnails are already generated, there's nothing to do. Very nice!
-                    for (let idx = arc.startPage - 1; idx < arc.endPage; idx++) {
-                        state.pageThumbnails.push(idx);
-                    }
-                    $(".ttspinner").hide();
+                    markThumbnailsReady(coveredPages);
                     return;
                 }
                 if (response.status === 202) {
                     // Check status and update progress
-                    response.json().then((data) => Server.checkJobStatus(
+                    return response.json().then((data) => Server.checkJobStatus(
                         data.job,
                         false,
                         (data) => thumbProgress(data.notes), // call progress callback one last time to ensure all thumbs are loaded
@@ -1480,10 +1493,10 @@ export function generateThumbnails() {
                     ));
                 }
             });
-    };
+    }
 
     if (state.isTank)
-        fetchThumbsForArc(state.currentChapter);
+        state.content.value.chapters.forEach(arc => fetchThumbsForArc(arc)); // Generate thumbnails per archive
     else
         fetchThumbsForArc({
             id: state.id,
