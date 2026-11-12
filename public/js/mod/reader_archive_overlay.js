@@ -87,12 +87,14 @@ function PageList() {
             <div class="page-list">
                 ${pages.value.map((pageNumber) => {
                     const { arcId, localPage } = getArchiveForPage(pageNumber);
+                    const thumbnailReady = state.pageThumbnails.value.has(pageNumber - 1);
 
                     return html`
                     <div class="${thumbCss} quick-thumbnail" style='display: inline-block; cursor: pointer'  onclick=${(e) => onImgClick(e, pageNumber)}>
                         <span class='page-number'>${I18N.ReaderPage(pageNumber)}</span>
-                        <img src=${new LRR.ApiURL(`/api/archives/${arcId}/thumbnail?page=${localPage}`)} loading="lazy" />
-                        <!-- render spinner if thumbnail is not ready -->
+                        ${thumbnailReady
+                            ? html`<img src=${new LRR.ApiURL(`/api/archives/${arcId}/thumbnail?page=${localPage}`)} loading="lazy" />`
+                            : html`<i class="fas fa-circle-notch fa-spin thumb-spinner"></i>`}
                         ${LRR.isUserLogged() && html`
                             <a href="#" style="padding:12px; top:2%; left:72%;" 
                                title="${I18N.ReaderSetPageAsThumbnail}"
