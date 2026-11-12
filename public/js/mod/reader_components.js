@@ -79,3 +79,30 @@ export function RightToolbar() {
         </div>
     `;
 }
+
+export function SearchableTitle({fallback}) {
+    const hasTitle = useComputed(() => {
+        return state.content.value.title !== "";
+    });
+
+    const artistName = useComputed(() => {
+        const artist = state.content.value.tags.match(/artist:([^,]+)(?:,|$)/i);
+        if (artist) {
+            return artist[1];
+        }
+        return "";
+    });
+
+    const artistSearchUrl = useComputed(() => {
+        return `/?sort=0&q=artist%3A${encodeURIComponent(artistName.value)}%24&`;
+    });
+
+    return html`
+        <${Show} when=${hasTitle} fallback=${fallback}>
+            ${artistName.value !== "" ?
+                    html`<span>${state.content.value.title} by <a href="${artistSearchUrl}">${artistName}</a></span>` :
+                    html`<span>${state.content.value.title}</span>`
+            }
+        <//>
+    `;
+}

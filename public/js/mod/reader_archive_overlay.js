@@ -5,7 +5,7 @@ import * as Server from "./server.js";
 import * as LRR from "./common.js";
 import I18N from "i18n";
 import { state, goToPage, loadContentData, stopAutoNextPage, toggleOverlay, getArchiveForPage } from "./reader_common.js";
-import { ToggleLink } from "./reader_components.js";
+import { SearchableTitle, ToggleLink } from "./reader_components.js";
 import htm from "htm";
 import { h, render } from "preact";
 import { ApiURL } from "./common.js";
@@ -250,7 +250,7 @@ export function ArchiveOverlay() {
     });
 
     return html`
-        <h2 class="ih" id="archive-title-overlay" style="text-align:center">${I18N.ArchiveOverview}</h2>
+        <h2 class="ih" id="archive-title-overlay" style="text-align:center"><${SearchableTitle} fallback=${I18N.ArchiveOverview} /></h2>
         <div id="tagContainer" class="caption caption-tags caption-reader">
             <br />
             <div style="margin-bottom:16px;">
