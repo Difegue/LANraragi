@@ -275,22 +275,6 @@ export async function initializeAll(trackProgressLocally, authenticateProgress, 
     // Load metadata for the requested ID and populate the page
     loadContentData().then(() => {
 
-        // Regex look in tags for artist
-        const artist = state.content.value.tags.match(/artist:([^,]+)(?:,|$)/i);
-        if (artist) {
-            const artistName = artist[1];
-            const artistSearchUrl = `/?sort=0&q=artist%3A${encodeURIComponent(artistName)}%24&`;
-            const link = $("<a></a>")
-                .attr("href", artistSearchUrl)
-                .text(artistName);
-            const titleContainer = $("<span></span>")
-                .text(`${state.content.value.title} by `)
-                .append(link);
-            $("#archive-title-overlay").empty().append(titleContainer.clone());
-        } else {
-            $("#archive-title-overlay").text(state.content.value.title);
-        }
-
         $("#tagContainer").append(LRR.buildTagsDiv(state.content.value.tags));
 
         const ratyEl = document.querySelector(`[data-raty]`);
