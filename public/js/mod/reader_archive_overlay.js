@@ -10,7 +10,7 @@ import htm from "htm";
 import { h, render } from "preact";
 import { ApiURL } from "./common.js";
 import { useRef, useState } from "preact/hooks";
-import { batch, computed } from "@preact/signals";
+import { batch, useComputed } from "@preact/signals";
 
 const html = htm.bind(h);
 
@@ -26,11 +26,11 @@ function thumbnailEndpoint(id, isTank) {
 }
 
 function PageList() {
-    let firstPage = computed(() => {
+    let firstPage = useComputed(() => {
         return state.currentChapter.value ? state.currentChapter.value.startPage : 1;
     });
 
-    let lastPage = computed(() => {
+    let lastPage = useComputed(() => {
         return state.currentChapter.value ? state.currentChapter.value.endPage : state.pages.value.length;
     });
 
@@ -56,11 +56,11 @@ function PageList() {
         return goToPage(pageNumber - 1);
     }
 
-    const isLoaded = computed(() => {
+    const isLoaded = useComputed(() => {
         return state.pages.value.length > 0;
     });
 
-    const pages = computed(/** @return {Array<number>} */ () => {
+    const pages = useComputed(/** @return {Array<number>} */ () => {
         const range = state.pages.value.slice(firstPage.value - 1, lastPage.value)
             .map((_, index) => firstPage.value + index);
 
@@ -156,12 +156,12 @@ function ChapterSelector() {
         removeTocSection();
     }
 
-    const showEditControls = computed(() => {
+    const showEditControls = useComputed(() => {
         return LRR.isUserLogged() && state.currentChapter.value.chapters === null;
     });
 
 
-    const shouldBeVisible = computed(() => {
+    const shouldBeVisible = useComputed(() => {
         return state.currentChapter.value !== null;
     });
 
@@ -245,7 +245,7 @@ export function ArchiveOverlay() {
         });
     }
 
-    const overlayBarTitle = computed(() => {
+    const overlayBarTitle = useComputed(() => {
         return state.currentChapter.value ? state.currentChapter.value.name : I18N.ReaderPages;
     });
 
