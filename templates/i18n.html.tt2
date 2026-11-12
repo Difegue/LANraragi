@@ -314,4 +314,9 @@ I18N.Categories = "[% c.lh("Categories") %]";
 I18N.SelectNoCategory = "[% c.lh(" -- No Category -- ") %]";
 I18N.AddArchiveToCategory = "[% c.lh('Add Archive to Category') %]";
 
+I18N.WorkingOnIt = "[% c.lh('Working on it...') %]";
+I18N.AddTo = "[% c.lh('Add to : ') %]";
+I18N.Rating = "[% c.lh('Rating') %]";
+I18N.FilterStampedPages = "[% c.lh('Filter stamped pages') %]";
+
 export default I18N;
