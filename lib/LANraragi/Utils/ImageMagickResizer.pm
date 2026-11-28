@@ -101,4 +101,31 @@ sub resize_thumbnail($self, $content, $quality, $use_hq, $format) {
     }
 }
 
+# Shrink an image to exactly 9x8 pixels (ignoring aspect ratio) 8-bit grayscale in a linear array
+# Dies if the image can't be read
+sub downsample_for_hashing ( $self, $content ) {
+    require Image::Magick;
+    my $img = Image::Magick->new;
+
+    # Lets libjpeg decode JPEGs at up to 1/8 scale instead of full size. Other formats ignore it.
+    $img->Set( option => "jpeg:size=9x8" );
+
+    # ImageMagick returns errors as strings, codes 400 and up being errors rather than warnings
+    # specifically checking for errors, and not warnings which are common (the >=400 check)
+    my $err = $img->BlobToImage($content);
+    die "ImageMagick couldn't read image: $err\n" if "$err" =~ /(\d+)/ && $1 >= 400;
+    $#$img = 0;    # first frame only
+
+    # Box: each output pixel is the plain average of its block of the page
+    $err = $img->Resize( geometry => "9x8!", filter => "Box" );
+    die "ImageMagick couldn't resize image: $err\n" if "$err";
+
+    # More reliable dhash values if you convert to linear for grayscale conversion
+    $img->Colorspace( colorspace => "LinearGray" );
+    # And back to sRGB colorspace
+    $img->Colorspace( colorspace => "Gray" );
+
+    return ( $img->ImageToBlob( magick => 'GRAY', depth => 8 ) )[0];
+}
+
 1;
