@@ -277,8 +277,9 @@ export async function initializeAll(trackProgressLocally, authenticateProgress) 
     effect(() => {
         if (state.infiniteScroll.value) { return; }
         localStorage.mangaMode = state.mangaMode.value;
-        // This can cause a spurious refresh, but is required to update the fileinfo bar
-        refreshCurrentPage();
+        // Update the fileinfo bar when in doublepage + manga mode is changed. 
+        // Wrapped in untracked to avoid firing for every page change (because refreshCurrentPage implicitly reads state.currentPage and subscribes to it)
+        untracked(() => refreshCurrentPage());
     });
 
     effect(() => {
