@@ -356,6 +356,7 @@ sub build_stamps_map {
     my $limit = LANraragi::Model::Config->get_pagesize;
 
     while ($processed < $limit) {
+        # Set a count of remaining result spots to reduce chance of leftovers
         my ($next_cursor, $stamp_ids) = $redis->scan(
             $cursor,
             MATCH => 'STAMPS_*',
@@ -375,9 +376,15 @@ sub build_stamps_map {
 
             next unless defined $page;
 
+            # If the incidence exists, skip it to ensure that the results among the limit are different
+            next if exists $map{$archive_id}{$page};
+
             $map{$archive_id}{$page} = 1;
             $processed++;
 
+            # This causes that if leftovers of stamps_ids remain, they are lost when we hit the limit, because the next
+            # request will use the next cursor value. Either we return the values even if it's over the limit, or we define a 
+            # separate mechanism to report those values with this type of pagination
             last if $processed >= $limit;
         }
 
