@@ -11,6 +11,7 @@ import { h, render } from "preact";
 import { ApiURL } from "./common.js";
 import { useRef, useState } from "preact/hooks";
 import { batch, useComputed } from "@preact/signals";
+import { Show } from "@preact/signals/utils";
 
 const html = htm.bind(h);
 
@@ -95,7 +96,7 @@ function PageList() {
                         ${thumbnailReady
                             ? html`<img src=${new LRR.ApiURL(`/api/archives/${arcId}/thumbnail?page=${localPage}`)} loading="lazy" />`
                             : html`<i class="fas fa-circle-notch fa-spin thumb-spinner"></i>`}
-                        ${LRR.isUserLogged() && html`
+                        <${Show} when="${LRR.isUserLogged}">
                             <a href="#" style="padding:12px; top:2%; left:72%;" 
                                title="${I18N.ReaderSetPageAsThumbnail}"
                                onclick=${(e) => setThumbnail(e, pageNumber)}
@@ -104,7 +105,7 @@ function PageList() {
                                title="${I18N.ReaderAddToc}"
                                onclick=${(e) => {e.preventDefault(); e.stopPropagation(); addTocSection(pageNumber); }}
                                class="fas fa-book-medical page-number add-toc"></a>
-                        `}
+                        </${Show}>
                     </div>`;
                 })}
             </div>
@@ -167,15 +168,15 @@ function ChapterSelector() {
 
     return html`
         <div class="chapter-selector">
-            ${shouldBeVisible.value && html`
+            <${Show} when="${shouldBeVisible}">
                 <select class="favtag-btn" id="chapter-select" onchange=${e => gotoChapter(e)}>
                     ${chapterOptions(state.content.value.chapters)}
                 </select>
-                ${showEditControls && html`
+                <${Show} when="${showEditControls}">
                     <a class="fas fa-pencil-alt edit-toc" href="#" style="padding:8px; font-size:14px" title=${I18N.ReaderEditToc} onclick=${e => editChapter(e)}></a>
                     <a class="fas fa-trash-alt remove-toc" href="#" style="padding:8px; font-size:14px" title=${I18N.ReaderDeleteToc} onclick=${e => removeChapter(e)}></a>
-                `}
-            `}
+                </${Show}>
+            </${Show}>
         </div>
     `;
 }
@@ -258,43 +259,43 @@ export function ArchiveOverlay() {
                     <img id="reader-overview-thumbnail" src=${new ApiURL(thumbnailEndpoint(state.id, state.isTank))} />
                 </div>
 
-                ${LRR.isUserLogged() && html`
-                <div style="display:inline-block; vertical-align: middle;">
+                <${Show} when="${LRR.isUserLogged}">
+                    <div style="display:inline-block; vertical-align: middle;">
 
-                    <h2>${I18N.AdminOptions}</h2>
+                        <h2>${I18N.AdminOptions}</h2>
 
-                    <input id="edit-archive" class='stdbtn' type='button' value=${editLabel} onclick=${editArchive} />
-                    <input id="delete-archive" class='stdbtn' type='button' value=${deleteLabel} onclick=${deleteArchive} /><br />
+                        <input id="edit-archive" class='stdbtn' type='button' value=${editLabel} onclick=${editArchive} />
+                        <input id="delete-archive" class='stdbtn' type='button' value=${deleteLabel} onclick=${deleteArchive} /><br />
 
-                    <h2>${I18N.Categories}</h2>
+                        <h2>${I18N.Categories}</h2>
 
-                    <div id="archive-categories" style="display:inline-block">
-                        ${state.archiveCategories.value.map((category) => html`
-                            <div class="gt" style="font-size:14px; padding:4px">
-                                <a href=${new ApiURL(`/?c=${category.id}`)}>
-                                    <span class="label">${category.name}</span>
-                                </a>
-                                <a href="#" class="remove-category" onclick=${(e) => removeCategory(e, category.id)} style="margin-left:4px; margin-right:2px">×</a>
-                            </div>
-                        `)}
+                        <div id="archive-categories" style="display:inline-block">
+                            ${state.archiveCategories.value.map((category) => html`
+                                <div class="gt" style="font-size:14px; padding:4px">
+                                    <a href=${new ApiURL(`/?c=${category.id}`)}>
+                                        <span class="label">${category.name}</span>
+                                    </a>
+                                    <a href="#" class="remove-category" onclick=${(e) => removeCategory(e, category.id)} style="margin-left:4px; margin-right:2px">×</a>
+                                </div>
+                            `)}
+                        </div>
+
+                        <br />
+                        <span>${I18N.AddTo}</span>
+                        <select ref=${categoryRef} id="category" class="favtag-btn" style="width:200px" onchange=${e => setSelectedCategory(e.target.value)}>
+                            <option selected value="">${I18N.SelectNoCategory}</option>
+                            ${state.categories.value.map((category) => html`
+                                <option value=${category.id}>${category.name}</option>
+                            `)}
+                        </select>
+                        <a class="fas fa-plus" id="add-category" href="#" style="padding:12px" onclick=${addCategory} title=${I18N.AddArchiveToCategory}></a>
+
+                        ${!state.isTank && html`
+                            <h2>${I18N.Rating}</h2>
+                            <div data-raty></div>
+                        `}
                     </div>
-
-                    <br />
-                    <span>${I18N.AddTo}</span>
-                    <select ref=${categoryRef} id="category" class="favtag-btn" style="width:200px" onchange=${e => setSelectedCategory(e.target.value)}>
-                        <option selected value="">${I18N.SelectNoCategory}</option>
-                        ${state.categories.value.map((category) => html`
-                            <option value=${category.id}>${category.name}</option>
-                        `)}
-                    </select>
-                    <a class="fas fa-plus" id="add-category" href="#" style="padding:12px" onclick=${addCategory} title=${I18N.AddArchiveToCategory}></a>
-                    
-                    ${!state.isTank && html`
-                        <h2>${I18N.Rating}</h2>
-                        <div data-raty></div>
-                    `}
-                </div>
-                `}
+                </${Show}>
             </div>
         </div>
 
