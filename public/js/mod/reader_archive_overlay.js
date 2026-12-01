@@ -102,7 +102,7 @@ function PageList() {
                                class="fas fa-file-image page-number set-thumbnail"></a>
                             <a href="#" style="padding:12px; top:80%; left:72%;"
                                title="${I18N.ReaderAddToc}"
-                               onclick=${(e) => {e.preventDefault(); addTocSection(pageNumber); }}
+                               onclick=${(e) => {e.preventDefault(); e.stopPropagation(); addTocSection(pageNumber); }}
                                class="fas fa-book-medical page-number add-toc"></a>
                         `}
                     </div>`;
