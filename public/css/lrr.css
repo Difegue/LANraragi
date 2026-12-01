@@ -754,10 +754,6 @@ body.swal2-shown>[aria-hidden="true"] {
   text-decoration: none;
 }
 
-.pagecount {
-  vertical-align: unset !important;
-}
-
 .page-link {
   cursor: pointer;
 }

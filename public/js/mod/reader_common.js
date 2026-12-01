@@ -5,7 +5,7 @@ import * as Server from "./server.js";
 import * as LRR from "./common.js";
 import I18N from "i18n";
 import fscreen from "fscreen";
-import { signal, effect, computed, batch } from "@preact/signals";
+import { signal, effect, computed, batch, untracked } from "@preact/signals";
 import { initializeStamps, updateStamps, renderMarkers, clearMarkers } from "./reader_stamps.js";
 import { initializeArchiveOverlay, toggleArchiveOverlay, updateArchiveOverlay, addCategoryBadge, removeCategoryBadge } from "./reader_archive_overlay.js";
 import { initializeSettings, toggleSettingsOverlay } from "./reader_options.js";

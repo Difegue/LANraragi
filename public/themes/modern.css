@@ -423,7 +423,7 @@ div.sn {
 div.sn div {
   margin: 2px 25px 0;
   display: inline;
-  padding-bottom: 15px;
+  padding-bottom: 8px;
   vertical-align: middle;
 }
 
@@ -442,7 +442,8 @@ div.sn img {
 }
 
 div.sb {
-  margin-top: -10px;
+  margin-top: -8px;
+  margin-bottom: 8px;
   position: relative;
   z-index: 2
 }
