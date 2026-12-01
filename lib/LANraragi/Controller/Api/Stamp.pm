@@ -44,6 +44,17 @@ sub get_stamped_pages {
     $self->render( openapi => { result => $indexes } );
 }
 
+sub get_all_stamped_pages {
+    my $self    = shift->openapi->valid_input or return;
+    my $req  = $self->req;
+
+    my $page = $req->param('cursor');
+
+    my ( $map ) = LANraragi::Model::Stamp::build_stamps_map($page);
+
+    $self->render( openapi => { result => $map } );
+}
+
 sub add_stamp {
 
     my $self    = shift->openapi->valid_input or return;
