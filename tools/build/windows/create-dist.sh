@@ -18,11 +18,11 @@ cp -R /ucrt64/lib/perl5 ./win-dist/runtime/lib
 cp -R /ucrt64/lib/p11-kit ./win-dist/runtime/lib
 
 # Copy vips modules
-cp -R /ucrt64/lib/vips-modules-8.18 ./win-dist/runtime/lib
+cp -R /ucrt64/lib/vips-modules-8.19 ./win-dist/runtime/lib
 
 # Remove unused vips modules
-rm ./win-dist/runtime/lib/vips-modules-8.18/vips-magick.dll
-rm ./win-dist/runtime/lib/vips-modules-8.18/vips-openslide.dll
+rm ./win-dist/runtime/lib/vips-modules-8.19/vips-magick.dll
+rm ./win-dist/runtime/lib/vips-modules-8.19/vips-openslide.dll
 
 # Copy more openssl stuff
 mkdir -p ./win-dist/runtime/share
