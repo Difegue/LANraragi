@@ -9,7 +9,7 @@ import { toggleSettingsOverlay } from "./reader_options.js";
 import { toggleArchiveOverlay } from "./reader_archive_overlay.js";
 
 import I18N from "i18n";
-import { isUserLogged } from "./common.js";
+import { ApiURL, isUserLogged } from "./common.js";
 
 const html = htm.bind(h);
 
@@ -94,7 +94,7 @@ export function SearchableTitle({fallback}) {
     });
 
     const artistSearchUrl = useComputed(() => {
-        return `/?sort=0&q=artist%3A${encodeURIComponent(artistName.value)}%24&`;
+        return new ApiURL(`/?sort=0&q=artist%3A${encodeURIComponent(artistName.value)}%24&`);
     });
 
     return html`
