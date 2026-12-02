@@ -26,6 +26,23 @@ function thumbnailEndpoint(id, isTank) {
     return isTank ? `/api/tankoubons/${id}/thumbnail` : `/api/archives/${id}/thumbnail`;
 }
 
+function PageThumbnail({ src, alt }) {
+    const [loaded, setLoaded] = useState(false);
+    const [failed, setFailed] = useState(false);
+
+    return html`
+        ${!loaded && html`<i class="fas fa-circle-notch fa-spin thumb-spinner" aria-hidden="true"></i>`}
+        <img
+            src=${failed ? new ApiURL("/img/noThumb.png") : src}
+            alt=${alt}
+            loading="lazy"
+            style=${loaded ? "" : "visibility: hidden"}
+            onLoad=${() => setLoaded(true)}
+            onError=${() => failed ? setLoaded(true) : setFailed(true)}
+        />
+    `;
+}
+
 function PageList() {
     let firstPage = useComputed(() => {
         return state.currentChapter.value ? state.currentChapter.value.startPage : 1;
@@ -89,13 +106,13 @@ function PageList() {
                 ${pages.value.map((pageNumber) => {
                     const { arcId, localPage } = getArchiveForPage(pageNumber);
                     const thumbnailReady = state.pageThumbnails.value.has(pageNumber - 1);
+                    const thumbnailUrl = new LRR.ApiURL(`/api/archives/${arcId}/thumbnail?page=${localPage}${thumbnailReady ? "&no_fallback=false" : ""}`);
+                    const thumbnailKey = `${arcId}:${localPage}:${thumbnailReady ? "ready" : "pending"}`;
 
                     return html`
                     <div class="${thumbCss} quick-thumbnail" style='display: inline-block; cursor: pointer'  onclick=${(e) => onImgClick(e, pageNumber)}>
                         <span class='page-number'>${I18N.ReaderPage(pageNumber)}</span>
-                        ${thumbnailReady
-                            ? html`<img src=${new LRR.ApiURL(`/api/archives/${arcId}/thumbnail?page=${localPage}`)} loading="lazy" />`
-                            : html`<i class="fas fa-circle-notch fa-spin thumb-spinner"></i>`}
+                        <${PageThumbnail} key=${thumbnailKey} src=${thumbnailUrl} alt=${I18N.ReaderPage(pageNumber)} />
                         <${Show} when="${LRR.isUserLogged}">
                             <a href="#" style="padding:12px; top:2%; left:72%;" 
                                title="${I18N.ReaderSetPageAsThumbnail}"

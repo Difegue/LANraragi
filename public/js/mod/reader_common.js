@@ -1471,11 +1471,22 @@ function generateThumbnails() {
                     return response.json().then((data) => Server.checkJobStatus(
                         data.job,
                         false,
-                        (data) => thumbProgress(data.notes), // call progress callback one last time to ensure all thumbs are loaded
-                        () => LRR.showErrorToast(I18N.ThumbJobError),
+                        (data) => {
+                            thumbProgress(data.notes || {});
+                            markThumbnailsReady(coveredPages);
+                        },
+                        () => {
+                            markThumbnailsReady(coveredPages);
+                            LRR.showErrorToast(I18N.ThumbJobError);
+                        },
                         thumbProgress,
                     ));
                 }
+                throw new Error(`Thumbnail generation request failed (${response.status})`);
+            })
+            .catch((error) => {
+                markThumbnailsReady(coveredPages);
+                LRR.showErrorToast(I18N.ThumbJobError, error);
             });
     }
 
