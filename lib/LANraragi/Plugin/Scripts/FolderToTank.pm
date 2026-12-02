@@ -25,7 +25,7 @@ sub plugin_info {
         icon =>
           "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAAXNSR0IArs4c6QAAAuJJREFUOI3FlE1sVFUUx3/nvVdaSqd0sAmElDYopOWjsKiEnYkLowU2uMGw0ajBhS5oqAtwo3FTaIQNCz7CBldEE01M+AglJMACUyBQrI6iQ2groNNxpjPz5n3MnXddvOnrfACNK09yk/fuved3//933j3wf8Thw6O6q6tHd3X16FOnTusX7ZW7I7H0kuUrV6hCtmHxt7UnOXHiDInEJAAzM49kscMtw2xesWHfKOTGASNa+GnmHfYP7gSgr28TY2PnF4UBWAD88Tlk7kFVyuDbX0ew43vzU/6bnc+12vnqx4OrX//i4gIQXS2uJkZGvqRXD3Q/V9LKXdjmSxcmjq7ahi6vtRazMKAHGua8oolbsHDyFk7iF4r/3IOyGl9QKI1u+vo2kUhMsmZ3T8Pa5c+E5vYYzbFWWkQTW23R+XKc+9/+eKUB+MbBHZWqhpW9MGSjtdDes57OzRtZ2hFD4tshcEAVkHIeVIapse8wDPNQxbKBDuDhxHKODd5myZ44698dBTQgUbEkex0CFzJXIfDC58CDwCP3Z1ZtPpAaD4FWnJIv2Nkm+j85AroE/jRoHwI/SgoBbt27h+54DS3je0VEh7VtimOnm2mKxRcguhpUDXvGUDb9bd3fh14rCtNPWuh9/6s6RfWq6mEetG0le/cb5KPbpajKActwChaIVNR5ddAqeLkCmt9TLjCbzEVFtQDstENTW0c4M58cJbiNsPmxtBs7eQ03p87VANP3J+n94CjiPKj76N4z7M4f6IPKk35YAFMORUCzpRU3/VdoV82BytUm+jMQlEArlBJmEyncORdnroTypxCRt7YMp5IRUBVzv/cPnV0n+VshyH8MgYuycyjHJjPt4GbyONki5VIAItfQnBeTG62YD1458DTF8EJXscSw1lEu4s0m8TJ/k/o5iZuZIygHlb+ZHwzkUoC+2T+cuiNSd08/re1qMjFa25YM5D0xjVtGe8fUhg9/zfMf41+ZdKPYI8TqHgAAAABJRU5ErkJggg==",
         description =>
-          "Scan your local Folder and automatically create Tankoubons for each subfolder.<br>This Script will create a tankoubon for each subfolder with archives(Does not support tanks inside tanks).<br>It only works with folders inside a named 'local' folder at the root level of the content folder",
+          "Scan your local Folder and automatically create Tankoubons for each subfolder.<br>Sorts content by filenames, so you can have whichever directory structure, as long as filenames are alphabetically ordered.<br>It only works with folders inside a named 'local' folder at the root level of the content folder",
     );
 
 }
@@ -110,6 +110,9 @@ sub run_script {
             }
         }
 
+        # Order the files alphabetically
+        @{ $subfolders{$folder} } = sort { lc(basename($a)) cmp lc(basename($b)) } @{ $subfolders{$folder} };
+
         # Update the Tank with update_archive_list so we don't have to worry about adding/removing archives
         @archives = ();
 
@@ -119,8 +122,6 @@ sub run_script {
                 push @archives, $id;
             };
         }
-
-        $logger->info( "Files to add to " . $folder .": " . Dumper @archives );
 
         my $data = {};
         $data->{"archives"} = \@archives;
@@ -158,6 +159,12 @@ sub write_json {
         or die "Cannot close '$path': $!";
 
     return 1;
+}
+
+sub sort_archives {
+    my ($archives) = @_;
+
+    return [ sort { lc($a) cmp lc($b) } @$archives ];
 }
 
 1;
