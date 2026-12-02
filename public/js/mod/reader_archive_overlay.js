@@ -9,7 +9,7 @@ import { SearchableTitle, ToggleLink } from "./reader_components.js";
 import htm from "htm";
 import { h, render } from "preact";
 import { ApiURL } from "./common.js";
-import { useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { batch, useComputed } from "@preact/signals";
 import { Show } from "@preact/signals/utils";
 
@@ -184,6 +184,16 @@ function ChapterSelector() {
 export function ArchiveOverlay() {
     const [selectedCategory, setSelectedCategory] = useState("");
     const categoryRef = useRef(null);
+    const currentChapter = state.currentChapter.value;
+    const previousChapter = useRef(currentChapter);
+
+    useEffect(() => {
+        const previous = previousChapter.current;
+        if (previous?.startPage !== currentChapter?.startPage || previous?.endPage !== currentChapter?.endPage) {
+            state.overlayFiltered.value = false;
+        }
+        previousChapter.current = currentChapter;
+    }, [currentChapter]);
 
     const editLabel = state.isTank?I18N.EditTankoubon:I18N.EditArchiveMetadata;
     const deleteLabel = state.isTank?I18N.DeleteTankoubon:I18N.DeleteArchive;
