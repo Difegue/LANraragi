@@ -240,6 +240,33 @@ sub generate_thumbnail ( $data, $thumb_path, $use_hq, $use_jxl ) {
     }
 }
 
+# Validates that an archive path is defined, non-empty when stringified (e.g. Win32::LongPath::Path wrapping undef),
+# and exists on disk before passing it to libarchive or libvips.
+sub _validate_archive_path ( $archive, $arcid = undef ) {
+
+    my $logger = get_logger( "Archive", "lanraragi" );
+    my $path_str;
+    {
+        no warnings 'uninitialized';
+        $path_str = defined $archive ? "$archive" : '';
+    }
+
+    my $id_info = defined $arcid ? " (id:$arcid)" : '';
+    if ( $path_str eq '' ) {
+        my $err = "Couldn't open archive ''$id_info: archive path is empty or undefined";
+        $logger->error($err);
+        die $err;
+    }
+
+    unless ( -e $archive ) {
+        my $err = "Couldn't open archive '$path_str'$id_info: file does not exist";
+        $logger->error($err);
+        die $err;
+    }
+
+    return 1;
+}
+
 # Extracts a thumbnail from the specified archive ID and page. Returns the path to the thumbnail.
 # Non-cover thumbnails land in a folder named after the ID.
 # Specify $set_cover if you want the given page to be placed as the cover thumbnail instead.
@@ -252,12 +279,18 @@ sub extract_thumbnail ( $thumbdir, $id, $page, $set_cover, $use_hq ) {
     my $use_jxl = LANraragi::Model::Config->get_jxlthumbpages;
     my $format  = $use_jxl ? 'jxl' : 'jpg';
 
+    my $redis = LANraragi::Model::Config->get_redis;
+    my $file  = get_archive_path( $redis, $id );
+
+    eval { _validate_archive_path( $file, $id ); 1; } or do {
+        my $err = $@;
+        $redis->quit();
+        die $err;
+    };
+
     # Another subfolder with the first two characters of the id is used for FS optimization.
     my $subfolder = substr( $id, 0, 2 );
     make_path("$thumbdir/$subfolder");
-
-    my $redis = LANraragi::Model::Config->get_redis;
-    my $file  = get_archive_path( $redis, $id );
 
     # Get first image from archive using filelist
     my @filelist        = get_filelist($file, $id);
@@ -317,6 +350,8 @@ sub get_filelist ($archive, $arcid) {
 
     my $logger = get_logger( "Archive", "lanraragi" );
 
+    _validate_archive_path( $archive, $arcid );
+
     my @files = ();
 
     if ( is_cbw($archive) ) {
@@ -338,8 +373,8 @@ sub get_filelist ($archive, $arcid) {
         # For pdfs, extraction returns images from 1.jpg to x.jpg, where x is the pdf pagecount.
         $archive = decode_utf8($archive);    # Decode path before passing it to VIPS
         # This SHOULD only read header data = fast
-        my $pdf = LANraragi::Utils::Vips::vips_image_new_from_file($archive);
-        my $pages = LANraragi::Utils::Vips::vips_image_get_n_pages($pdf);
+        my $pdf   = LANraragi::Utils::Vips::new_from_file($archive);
+        my $pages = LANraragi::Utils::Vips::get_n_pages($pdf);
 
         for my $num ( 1 .. $pages ) {
             push @files, "$num.jpg";
@@ -483,6 +518,8 @@ sub is_file_in_archive ( $archive, $wantedname ) {
 
     my $logger = get_logger( "Archive", "lanraragi" );
 
+    _validate_archive_path($archive);
+
     if ( is_pdf($archive) ) {
         $logger->debug("$archive is a pdf, no sense looking for specific files");
         return;
@@ -541,6 +578,8 @@ sub extract_single_file_to_file ( $archive, $filepath, $destination ) {
 sub extract_single_file ( $archive, $filepath ) {
 
     my $logger = get_logger( "Archive", "lanraragi" );
+
+    _validate_archive_path($archive);
 
     # Remove file from $outfile and hand the full directory to make_path
     if ( is_cbw($archive) ) {

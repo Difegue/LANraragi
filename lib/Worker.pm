@@ -8,6 +8,7 @@ no warnings 'experimental::signatures';
 
 use FindBin;
 use Minion;
+use Config;
 
 #As this is a new process, reloading the LRR libs into INC is needed.
 BEGIN { unshift @INC, "$FindBin::Bin/../lib"; }
@@ -20,6 +21,8 @@ use LANraragi::Utils::Logging    qw(get_logger);
 use LANraragi::Utils::Minion;
 use LANraragi::Model::Config;
 
+use constant IS_UNIX => ( $Config{osname} ne 'MSWin32' );
+
 # Logger and Database objects
 my $logger = get_logger( "Minion Worker", "minion" );
 
@@ -28,6 +31,11 @@ sub initialize_from_new_process {
 
     # Enable autoflush
     $| = 1;
+
+    if ( !IS_UNIX ) {
+        # Detach STDIN from parent console so C libraries like libarchive get EOF instead of hanging.
+        open( STDIN, '<', 'NUL' ) or $logger->warn("Failed to redirect STDIN to NUL: $!");
+    }
 
     $logger->info("Minion Worker started.");
 
