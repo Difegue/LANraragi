@@ -26,17 +26,17 @@ function thumbnailEndpoint(id, isTank) {
     return isTank ? `/api/tankoubons/${id}/thumbnail` : `/api/archives/${id}/thumbnail`;
 }
 
-function PageThumbnail({ src, alt }) {
+function PageThumbnail({ src, alt, ready }) {
     const [loaded, setLoaded] = useState(false);
     const [failed, setFailed] = useState(false);
 
     return html`
-        ${!loaded && html`<i class="fas fa-circle-notch fa-spin thumb-spinner" aria-hidden="true"></i>`}
+        ${(!ready || !loaded) && html`<i class="fas fa-circle-notch fa-spin thumb-spinner" aria-hidden="true"></i>`}
         <img
             src=${failed ? new ApiURL("/img/noThumb.png") : src}
             alt=${alt}
             loading="lazy"
-            style=${loaded ? "" : "visibility: hidden"}
+            style=${ready && loaded ? "" : "visibility: hidden"}
             onLoad=${() => setLoaded(true)}
             onError=${() => failed ? setLoaded(true) : setFailed(true)}
         />
@@ -112,7 +112,7 @@ function PageList() {
                     return html`
                     <div class="${thumbCss} quick-thumbnail" style='display: inline-block; cursor: pointer'  onclick=${(e) => onImgClick(e, pageNumber)}>
                         <span class='page-number'>${I18N.ReaderPage(pageNumber)}</span>
-                        <${PageThumbnail} key=${thumbnailKey} src=${thumbnailUrl} alt=${I18N.ReaderPage(pageNumber)} />
+                        <${PageThumbnail} key=${thumbnailKey} src=${thumbnailUrl} alt=${I18N.ReaderPage(pageNumber)} ready=${thumbnailReady} />
                         <${Show} when="${LRR.isUserLogged}">
                             <a href="#" style="padding:12px; top:2%; left:72%;" 
                                title="${I18N.ReaderSetPageAsThumbnail}"
