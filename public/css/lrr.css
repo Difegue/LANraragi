@@ -314,6 +314,14 @@ p#nb {
   background-color: #000000;
 }
 
+.quick-thumbnail .thumb-spinner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
+  font-size: 2em;
+}
+
 body.webtoon-mode .reader-image {
   margin-bottom: 0 !important;
   margin-top: 0 !important;

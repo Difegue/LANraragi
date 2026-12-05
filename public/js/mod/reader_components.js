@@ -9,13 +9,24 @@ import { toggleSettingsOverlay } from "./reader_options.js";
 import { toggleArchiveOverlay } from "./reader_archive_overlay.js";
 
 import I18N from "i18n";
-import { isUserLogged } from "./common.js";
+import { ApiURL, isUserLogged } from "./common.js";
 
 const html = htm.bind(h);
 
 export function ToggleButton({ id, active, onClick, label }) {
     return html`<input id=${id} class="favtag-btn config-btn ${active ? "toggled" : ""}"
         type="button" onClick=${onClick} value=${label} />`;
+}
+
+export function ToggleLink({ id, active, onClick, title, className }) {
+    return html`<a
+        class="${className} ${active ? "toggled" : ""}"
+        id=${id}
+        href="#"
+        style="padding:8px; font-size:14px"
+        onClick=${onClick}
+        title=${title}
+    ></a>`;
 }
 
 export function BookmarkButton() {
@@ -66,5 +77,32 @@ export function RightToolbar() {
             <a class="fa fa-th fa-2x" href="#" title=${I18N.ArchiveOverview} onClick=${(e) => { e.preventDefault(); toggleArchiveOverlay(); }}></a>
             <a class="fa fa-compress fa-2x" href="#" title=${I18N.FullScreen} onClick=${(e) => { e.preventDefault(); toggleFullScreen(); }} style=${!fscreen.fullscreenEnabled ? { display: "none" } : {}}></a>
         </div>
+    `;
+}
+
+export function SearchableTitle({fallback}) {
+    const hasTitle = useComputed(() => {
+        return state.content.value.title !== "";
+    });
+
+    const artistName = useComputed(() => {
+        const artist = state.content.value.tags.match(/artist:([^,]+)(?:,|$)/i);
+        if (artist) {
+            return artist[1];
+        }
+        return "";
+    });
+
+    const artistSearchUrl = useComputed(() => {
+        return new ApiURL(`/?sort=0&q=artist%3A${encodeURIComponent(artistName.value)}%24&`);
+    });
+
+    return html`
+        <${Show} when=${hasTitle} fallback=${fallback}>
+            ${artistName.value !== "" ?
+                    html`<span>${state.content.value.title} by <a href="${artistSearchUrl}">${artistName}</a></span>` :
+                    html`<span>${state.content.value.title}</span>`
+            }
+        <//>
     `;
 }
