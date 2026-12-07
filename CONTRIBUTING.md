@@ -25,6 +25,9 @@ Report bugs [here](https://github.com/difegue/lanraragi/issues/new?template=prob
 Report improvements [here](https://github.com/Difegue/LANraragi/issues/new?template=feature-request-suggestion.md).  
 Please follow the instructions in the template when you do.  
 
+Do **not** use AI-generated text in human-to-human communication. This includes all interactions on GitHub/Discord.  
+Machine translations are still acceptable as long as the original text was written by a human.  
+
 Make sure that the bug you are experiencing is reproducible in the latest release.  
 
 Please also try to check the Issue tracker in case it has already been reported. (sometimes even fixed!)  

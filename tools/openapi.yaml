@@ -4844,56 +4844,73 @@ components:
         name:
           type: string
           description: Name of the instance
+          required: true
         motd:
           type: string
           description: MOTD of the instance
+          required: true
         version:
           type: string
           description: Version of the server
+          required: true
         version_name:
           type: string
           description: Version name
+          required: true
         version_desc:
           type: string
           description: Version description
+          required: true
         has_password:
           type: boolean
           description: Whether the instance is password-protected
+          required: true
         debug_mode:
           type: boolean
           description: Whether the instance has debug mode enabled
+          required: true
         nofun_mode:
           type: boolean
           description: Whether the instance has no-fun mode enabled
+          required: true
         archives_per_page:
           type: integer
           description: How many archives per page the server lists
+          required: true
         server_resizes_images:
           type: boolean
           description: Whether the instance auto-downsizes images before serving them
+          required: true
         server_tracks_progress:
           type: boolean
           description: Whether the instance tracks reading progression server-side
+          required: true
         authenticated_progress:
           type: boolean
           description: Whether the instance requires authentication for server-side progress updates
+          required: true
         total_pages_read:
           type: integer
           description: Total amount of pages read
+          required: true
         total_archives:
           type: integer
           description: Total amount of archives stored on instance
+          required: true
         cache_last_cleared:
           type: integer
           description: Timestamp for last time the search cache was wiped
+          required: true
         restart_required:
           type: boolean
           description: Whether LRR needs a restart
+          required: true
         excluded_namespaces:
           type: array
           items:
             type: string
           description: List of tag namespaces excluded from search suggestions and tag statistics
+          required: true
       example:
         archives_per_page: 100
         cache_last_cleared: 1728852701
