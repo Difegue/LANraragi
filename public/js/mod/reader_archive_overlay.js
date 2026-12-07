@@ -4,7 +4,7 @@
 import * as Server from "./server.js";
 import * as LRR from "./common.js";
 import I18N from "i18n";
-import { state, goToPage, loadContentData, stopAutoNextPage, toggleOverlay, getCurrentChapter, getArchiveForPage, findChapterForPage, fetchThumbs, generateThumbnails } from "./reader_common.js";
+import { state, goToPage, loadContentData, stopAutoNextPage, toggleOverlay, getCurrentChapter, getArchiveForPage, generateThumbnails } from "./reader_common.js";
 
 export function initializeArchiveOverlay() {
     $(document).on("click.edit-metadata", "#edit-archive", () => LRR.openInNewTab(new LRR.ApiURL(`/edit?id=${state.id}`)));
@@ -217,8 +217,6 @@ export function updateArchiveOverlay(forceUpdate = false) {
         $(".chapter-selector").html(chapterOptions);
 
         $("#chapter-select").off("change").on("change", function () {
-            let selectedChapter = findChapterForPage($(this).val(), state.content.value.chapters);
-            fetchThumbs(selectedChapter);
             goToPage($(this).val() - 1);
         });
     } else {

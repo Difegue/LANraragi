@@ -1328,7 +1328,7 @@ export function getCurrentChapter() {
 }
 
 // Find the current chapter (or nested sub-chapter) for the given page.
-export function findChapterForPage(page, chapters) {
+function findChapterForPage(page, chapters) {
     if (!chapters) return null;
 
     for (const chapter of chapters) {
@@ -1344,7 +1344,7 @@ export function findChapterForPage(page, chapters) {
     return null;
 }
 
-export function fetchThumbs(arc) {
+export function generateThumbnails() {
     // Function to evaluate Minion job progress and update thumbnails as they are generated
     const thumbProgress = function (notes) {
         if (notes.total_pages === undefined || notes.id === undefined) { return; }
@@ -1398,15 +1398,10 @@ export function fetchThumbs(arc) {
             });
     };
 
-    fetchThumbsForArc(arc);
-};
-
-export function generateThumbnails() {
-
     if (state.id.startsWith("TANK_")) {
-        fetchThumbs(state.currentChapter);
+        fetchThumbsForArc(state.currentChapter);
     } else
-        fetchThumbs({
+        fetchThumbsForArc({
             id: state.id,
             startPage: 1,
             endPage: state.content.value.pages,
