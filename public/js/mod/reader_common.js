@@ -499,6 +499,7 @@ function loadImages() {
             )
         ).then(results => {
             onLoad(results.flatMap(r => r.pages));
+            state.currentChapter = getCurrentChapter();
         }).catch(() => LRR.showErrorToast(I18N.ReaderArchiveError))
             .finally(onFinally);
     }
@@ -1398,9 +1399,9 @@ export function generateThumbnails() {
             });
     };
 
-    if (state.id.startsWith("TANK_")) {
+    if (state.id.startsWith("TANK_"))
         fetchThumbsForArc(state.currentChapter);
-    } else
+    else
         fetchThumbsForArc({
             id: state.id,
             startPage: 1,
