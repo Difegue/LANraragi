@@ -666,7 +666,7 @@ sub get_arcsize ( $redis, $id ) {
     return $redis->hget( $id, "arcsize" );
 }
 
-# DEPRECATED - Please use LANraragi::Utils::Redis::redis_decode instead, this function will be removed at some point
+# DEPRECATED - Please use LANraragi::Utils::Redis::redis_encode instead, this function will be removed at some point
 sub redis_encode ($data) {
     return LANraragi::Utils::Redis::redis_encode($data);
 }
