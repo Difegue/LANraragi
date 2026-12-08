@@ -33,7 +33,7 @@ sub plugin_info {
         description =>
           "Scan your local Folder and automatically create Tankoubons for each subfolder.<br>Sorts content by filenames, so you can have whichever directory structure, as long as filenames are alphabetically ordered.<br>It only works with folders inside a named 'local' folder at the root level of the content folder",
         parameters => [
-            { type => "bool", desc => "Check for ComicInfo.xml inside files(Only the first found one gets used)" },
+            { type => "bool", desc => "Check for ComicInfo.xml inside files(Only the first incidence gets used)" },
             { type => "bool", desc => "Skip unmodified folders from previous runs" },
         ]
     );
