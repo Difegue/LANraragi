@@ -135,6 +135,20 @@ sub run_script {
                 $write_json_step = 1;
             }
         }
+        
+        # Check fingerprint
+        if ( 
+            $skip_unmodified 
+            && ( 
+                $fingerprints{$folder} eq $current_fingerprint 
+                && !$write_json_step 
+            ) 
+        ) {
+            $tanks{skipped}++;
+            next;
+        } elsif ( $fingerprints{$folder} ne $current_fingerprint ) {
+            $write_json_step = 1;
+        }
 
         if ( $write_json_step ) {
             $lrr_json = {
@@ -144,21 +158,16 @@ sub run_script {
             write_json( $userdir.'/'.$folder.'/LRR.json', $lrr_json );
         }
 
-        if ( $skip_unmodified && $fingerprints{$folder} eq $current_fingerprint ) {
-            $tanks{skipped}++;
-            next;
-        }
-
         if ( $updated ) {
             $tanks{updated_tanks}++;
         } else {
             $tanks{created_tanks}++;
         }
 
-        # Order the files alphabetically
+        # Sort the files alphabetically
         @{ $subfolders{$folder} } = sort { lc(basename($a)) cmp lc(basename($b)) } @{ $subfolders{$folder} };
 
-        # Update the Tank with update_archive_list so we don't have to worry about adding/removing archives
+        # Fill Tankoubon content
         @archives = ();
 
         for my $file ( @{ $subfolders{$folder} } ) {
@@ -182,7 +191,8 @@ sub run_script {
 
         my $data = {};
         $data->{"archives"} = \@archives;
-
+        
+        # Update the Tank with update_archive_list so we don't have to worry about adding/removing archives
         LANraragi::Model::Tankoubon::update_archive_list( $tank_id, $data );
     }
 
