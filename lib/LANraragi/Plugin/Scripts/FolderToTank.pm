@@ -9,6 +9,7 @@ use File::Find;
 use File::Basename;
 use Data::Dumper;
 use JSON::PP qw(decode_json encode_json);
+use Digest::SHA qw(sha256_hex);
 
 use LANraragi::Utils::Logging qw(get_logger);
 use LANraragi::Utils::Generic qw(is_archive);
@@ -33,6 +34,7 @@ sub plugin_info {
           "Scan your local Folder and automatically create Tankoubons for each subfolder.<br>Sorts content by filenames, so you can have whichever directory structure, as long as filenames are alphabetically ordered.<br>It only works with folders inside a named 'local' folder at the root level of the content folder",
         parameters => [
             { type => "bool", desc => "Check for ComicInfo.xml inside files(Only the first found one gets used)" },
+            { type => "bool", desc => "Skip unmodified folders from previous runs" },
         ]
     );
 
@@ -42,15 +44,15 @@ sub plugin_info {
 sub run_script {
     shift;
     my $lrr_info = shift;
-    my ( $check_comic_info ) = @_;
+    my ( $check_comic_info, $skip_unmodified ) = @_;
     my $logger = get_logger( "Folder2Tank", "plugins" );
     my $userdir = LANraragi::Model::Config->get_userdir . "/local";
 
-    my %subfolders;
-    my %folder_json;
+    my ( %folder_json, %subfolders, %fingerprints, %structure );
     my %tanks = (
-        created_tanks => [],
-        updated_tanks => []
+        created_tanks   => 0,
+        updated_tanks   => 0,
+        skipped         => 0
     );
     my $dirname;
     my %comicinfo = ();
@@ -76,6 +78,15 @@ sub run_script {
                 }
 
                 if ( is_archive($_) ) {
+                    # Build file tree for fingerprint creation
+                    my $relative_path = substr(
+                        $_,
+                        length("$userdir/$dirname") + 1
+                    );
+                    my $size = -s $_;
+                    push @{ $structure{$dirname} }, "$relative_path:$size";
+
+                    # Add to folder
                     unless ( exists( $subfolders{$dirname} ) ) {
                         $subfolders{$dirname} = [];    # Create array in hash for this folder
                     }
@@ -88,38 +99,60 @@ sub run_script {
         $userdir
     );
 
-    $logger->info( "Find routine results: " . Dumper %subfolders );
+    $logger->info( "Find routine results: " . Dumper %structure );
 
     # For each subfolder with file, create a tank bearing its name and containing all its files
-    my $lrr_json;
-    my $tank_id;
+    my ( $lrr_json, $tank_id, $write_json_step, $current_fingerprint, $updated );
     my @archives;
     for my $folder ( keys %subfolders ) {
         %comicinfo = ();
+        $write_json_step = 0;
+        $current_fingerprint = "";
+        $updated = 0;
+        # Generate fingerprint
+        my @paths = sort @{ $structure{$folder} };
+        my $structure = join( "\n", @paths );
+        $fingerprints{$folder} = sha256_hex($structure);
+
         # Load an existent Tank from an LRR.json, or create a new one
         unless ( exists( $folder_json{$folder} ) ) {
             $tank_id = LANraragi::Model::Tankoubon::create_tankoubon( $folder, "" );
-            $lrr_json = {
-                tank_id => $tank_id
-            };
-            write_json( $userdir.'/'.$folder.'/LRR.json', $lrr_json );
-            push @{ $tanks{created_tanks} }, $tank_id;
+            $write_json_step = 1;
         } else {
             $tank_id = $folder_json{$folder}{"tank_id"};
+            $current_fingerprint = $folder_json{$folder}{"fingerprint"} // "";
+            if ( $current_fingerprint eq "" ) {
+                $write_json_step = 1;
+            }
             if ( check_tank_existence( $tank_id ) ) {
-                push @{ $tanks{updated_tanks} }, $tank_id;
+                $updated = 1;
             } else {
                 $logger->info("Tank deleted. Regenerating...");
 
                 unlink "$userdir/$folder/LRR.json"
                     or die "Cannot delete LRR.json: $!";
                 $tank_id = LANraragi::Model::Tankoubon::create_tankoubon($folder, "");
-                $lrr_json = {
-                    tank_id => $tank_id
-                };
-                write_json( $userdir.'/'.$folder.'/LRR.json', $lrr_json );
-                push @{ $tanks{created_tanks} }, $tank_id;
+                $write_json_step = 1;
             }
+        }
+
+        if ( $write_json_step ) {
+            $lrr_json = {
+                tank_id     => $tank_id,
+                fingerprint => $fingerprints{$folder}
+            };
+            write_json( $userdir.'/'.$folder.'/LRR.json', $lrr_json );
+        }
+
+        if ( $skip_unmodified && $fingerprints{$folder} eq $current_fingerprint ) {
+            $tanks{skipped}++;
+            next;
+        }
+
+        if ( $updated ) {
+            $tanks{updated_tanks}++;
+        } else {
+            $tanks{created_tanks}++;
         }
 
         # Order the files alphabetically
