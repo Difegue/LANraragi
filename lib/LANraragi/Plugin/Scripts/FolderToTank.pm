@@ -69,7 +69,7 @@ sub run_script {
                 # Get first subfolder
                 $dirname = ( split( '/', $dirname ) )[0];
 
-                # Load file.json only from the main folder
+                # Load LRR.json only from the main folder
                 if (
                     $_ =~ m{/LRR\.json$}
                     && $File::Find::dir eq "$userdir/$dirname"
@@ -101,7 +101,7 @@ sub run_script {
 
     $logger->info( "Find routine results: " . Dumper %structure );
 
-    # For each subfolder with file, create a tank bearing its name and containing all its files
+    # For each subfolder with files, create a tank bearing its name and containing all its files
     my ( $lrr_json, $tank_id, $write_json_step, $current_fingerprint, $updated );
     my @archives;
     for my $folder ( keys %subfolders ) {
@@ -216,12 +216,6 @@ sub write_json {
         or die "Cannot close '$path': $!";
 
     return 1;
-}
-
-sub sort_archives {
-    my ($archives) = @_;
-
-    return [ sort { lc($a) cmp lc($b) } @$archives ];
 }
 
 # Took it from the ComicInfo plugin, probably a good idea to extract these functions to Utils if this goes forward
