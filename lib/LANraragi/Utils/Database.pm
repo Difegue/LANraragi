@@ -176,6 +176,7 @@ sub get_archive_json ( $redis, $id ) {
 # Uses Redis' MULTI to get an archive JSON for each ID.
 sub get_archive_json_multi (@ids) {
 
+    return () unless @ids;
     my $redis = LANraragi::Model::Config->get_redis;
 
     # Get the archive JSON for each ID.
