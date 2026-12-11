@@ -4712,6 +4712,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OperationResponse'
+  /stamps:
+    get:
+      security: []
+      operationId: getStampMap
+      x-mojo-to: api-stamp#get_all_stamped_pages
+      summary: Get Stamp map
+      description: Get a JSON with all stamped pages.
+      tags:
+        - stamps
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: >- 
+            Cursor of the list of Stamps. Use the next cursor value to fetch the next set of values.
+
+            The amount of stamps per page depends on the server `archives_per_page` setting.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Success response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    $ref: '#/components/schemas/StampsMap'
+        '400':
+          description: Error response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationResponse'
+        '423':
+          description: The Stamp is currently locked for modification
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationResponse'
   /stamps/{id}:
     get:
       security: []
@@ -5320,6 +5361,23 @@ components:
       example:
         position: 12,34
         content: Lorem ipsum dolore
+    StampsMap:
+      type: object
+      properties:
+        data:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: integer
+              enum: [1]
+        next_cursor:
+          type: string
+          description: Redis SCAN cursor for the next request. Zero indicates completion.
+          example: "1250"
+      required:
+        - data
+        - next_cursor
     StampsResponse:
       type: object
       properties:
