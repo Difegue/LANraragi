@@ -307,6 +307,8 @@ p#nb {
 .quick-thumbnail {
   /** This is only intended as a hint to allow loading="lazy" to do it's thing */
   min-width: 100px;
+  min-height: 150px;
+  position: relative;
 }
 
 .quick-thumbnail:hover>.page-number {
@@ -315,11 +317,17 @@ p#nb {
 }
 
 .quick-thumbnail .thumb-spinner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 150px;
   font-size: 2em;
+  pointer-events: none;
+  z-index: 1;
 }
 
 body.webtoon-mode .reader-image {

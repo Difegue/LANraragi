@@ -27,18 +27,23 @@ function thumbnailEndpoint(id, isTank) {
 }
 
 function PageThumbnail({ src, alt, ready }) {
-    const [loaded, setLoaded] = useState(false);
-    const [failed, setFailed] = useState(false);
+    const [loadedSrc, setLoadedSrc] = useState(null);
+    const [failedSrc, setFailedSrc] = useState(null);
+
+    const srcUrl = src.toString();
+    const loaded = loadedSrc === srcUrl;
+    const failed = failedSrc === srcUrl;
+    const settled = (ready && loaded) || failed;
 
     return html`
-        ${(!ready || !loaded) && html`<i class="fas fa-circle-notch fa-spin thumb-spinner" aria-hidden="true"></i>`}
+        ${!settled && html`<i class="fas fa-circle-notch fa-spin thumb-spinner" aria-hidden="true"></i>`}
         <img
             src=${failed ? new ApiURL("/img/noThumb.png") : src}
             alt=${alt}
             loading="lazy"
-            style=${ready && loaded ? "" : "visibility: hidden"}
-            onLoad=${() => setLoaded(true)}
-            onError=${() => failed ? setLoaded(true) : setFailed(true)}
+            style=${loaded ? "" : "visibility: hidden"}
+            onLoad=${() => setLoadedSrc(srcUrl)}
+            onError=${() => failed ? setLoadedSrc(srcUrl) : setFailedSrc(srcUrl)}
         />
     `;
 }
@@ -107,7 +112,7 @@ function PageList() {
                     const { arcId, localPage } = getArchiveForPage(pageNumber);
                     const thumbnailReady = state.pageThumbnails.value.has(pageNumber - 1);
                     const thumbnailUrl = new LRR.ApiURL(`/api/archives/${arcId}/thumbnail?page=${localPage}${thumbnailReady ? "&no_fallback=false" : ""}`);
-                    const thumbnailKey = `${arcId}:${localPage}:${thumbnailReady ? "ready" : "pending"}`;
+                    const thumbnailKey = `${arcId}:${localPage}`;
 
                     return html`
                     <div class="${thumbCss} quick-thumbnail" style='display: inline-block; cursor: pointer'  onclick=${(e) => onImgClick(e, pageNumber)}>
