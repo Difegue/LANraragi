@@ -7,7 +7,7 @@ import I18N from "i18n";
 import fscreen from "fscreen";
 import { signal, effect, computed, batch, untracked } from "@preact/signals";
 import { initializeStamps, updateStamps, renderMarkers, clearMarkers } from "./reader_stamps.js";
-import { initializeArchiveOverlay, toggleArchiveOverlay, updateArchiveOverlay, addCategoryBadge, removeCategoryBadge } from "./reader_archive_overlay.js";
+import { initializeArchiveOverlay, toggleArchiveOverlay } from "./reader_archive_overlay.js";
 import { initializeSettings, toggleSettingsOverlay } from "./reader_options.js";
 import { initializeHeader } from "./reader_header.js";
 import { initializeFooter } from "./reader_footer.js";
@@ -20,6 +20,22 @@ import { initializeFooter } from "./reader_footer.js";
  * @property {Array} chapters
  * @property {string} tags
  * @property {string} summary
+ *
+ * @typedef Category
+ * @property {string} id
+ * @property {string} name
+ *
+ * @typedef ArchiveCategory
+ * @property {string} id
+ * @property {string} name
+ *
+ * @typedef Stamp
+ * @property {number} page
+ * @property {number} x
+ * @property {number} y
+ * @property {string} name
+ * @property {number} id
+ * @property {boolean} left
  */
 
 export let state = {
@@ -27,9 +43,11 @@ export let state = {
     force: false,
     previousPage: -1,
     currentPage: signal(0),
-    currentChapter: null,
+    currentChapter: computed(() =>
+        findChapterForPage(state.currentPage.value + 1, state.content.value.chapters)
+    ),
     showingSinglePage: signal(true), // TODO: compute
-    pageThumbnails: [],
+    pageThumbnails: signal(/** @type {Set<number>} */ new Set()),
     preloadedImg: {},
     preloadedSizes: {},
     archiveIndex: -1,
@@ -75,8 +93,36 @@ export let state = {
     AutoNextPageInterval: signal(/** @type {number} */+localStorage.AutoNextPageInterval || 10),
     markerMode: false,
     markersVisible: signal(localStorage.markersVisible === "true" || false),
-    markers: [],
-    overlayFiltered: false,
+    markers: signal(/** @type {Array<Stamp>}*/[]),
+    setMarkerPosition(i, x, y) {
+        untracked(() => {
+            const modifiedMarkers = state.markers.value;
+            modifiedMarkers[i].x = x;
+            modifiedMarkers[i].y = y;
+            state.markers.value = modifiedMarkers;
+        });
+    },
+    addMarker(/** @type Stamp*/markerData) {
+        untracked(() => {
+            state.markers.value = [...state.markers.value, markerData];
+        });
+    },
+    setMarkerName(i, name) {
+        untracked(() => {
+            const markers = state.markers.value;
+            markers[i].name = name;
+            state.markers.value = markers;
+        });
+    },
+    removeMarker(i) {
+        untracked(() => {
+            const markers = state.markers.value;
+            markers.splice(i, 1);
+            state.markers.value = markers;
+        });
+    },
+    stampedPages: signal(/** @type {Array<number>}*/[]),
+    overlayFiltered: signal(false),
     pageNaviState: true,
     wakeLock: null,
     isBookmarked: signal(/** @type {boolean|null} */null),
@@ -85,9 +131,9 @@ export let state = {
     filename: signal(""), // TODO: compute from bigger object
     filenameDoublePage: signal(""), // TODO: compute from bigger object
     width: signal(0),
+    // Ugly but eh
     height: signal(0),
     size: signal(0),
-    // Ugly but eh
     width2: signal(0),
     height2: signal(0),
     size2: signal(0),
@@ -105,15 +151,58 @@ export let state = {
         state.currentPage.value = Math.max(+newCount, 0);
     },
     multiArchiveNavigation: signal(false),
+    isTank: false,
+    archiveCategories: signal(/** @type Array<ArchiveCategory> */[]),
+    categories: signal(/** @type Array<Category> */[]),
+    getCategory(categoryId) {
+        return state.categories.value.find((c) => c.id === categoryId);
+    },
+    addArchiveCategory(category) {
+        untracked(() => {
+            if (this.archiveCategories.value.find((x) => x.id === category.id)) {
+                // Already added
+                return;
+            }
+
+            this.archiveCategories.value = [
+                ...this.archiveCategories.value,
+                {id: category.id, name: category.name},
+            ];
+        });
+    },
+    removeArchiveCategory(categoryId) {
+        untracked(() => {
+            const filtered = this.archiveCategories.value.filter((x) => x.id !== categoryId);
+            if (filtered.length === this.archiveCategories.value.length) {
+                return;
+            }
+            this.archiveCategories.value = filtered;
+        });
+    }
 };
 
 let infiniteScrollObserver = null;
 let loadingDebounceTimer = null;
 let refreshGeneration = 0;
 
-export async function initializeAll(trackProgressLocally, authenticateProgress) {
+/**
+ * @param trackProgressLocally
+ * @param authenticateProgress
+ * @param {Array<Category>} categories
+ * @param {Array<ArchiveCategory>} archiveCategories
+ */
+export async function initializeAll(trackProgressLocally, authenticateProgress, categories, archiveCategories) {
     state.trackProgressLocally = trackProgressLocally;
     state.authenticateProgress = authenticateProgress;
+    state.categories.value = categories;
+    state.archiveCategories.value = archiveCategories;
+
+    // Infer initial information from the URL
+    const params = new URLSearchParams(window.location.search);
+    state.id = params.get("id");
+    state.isTank = state.id.startsWith("TANK_");
+    state.force = params.get("force_reload") !== null;
+    state.setCurrentPage((+params.get("p") || 1) - 1);
 
     initializeSettings();
     initializeHeader();
@@ -176,37 +265,15 @@ export async function initializeAll(trackProgressLocally, authenticateProgress) 
         returnToIndex();
     });
 
-    // Infer initial information from the URL
-    const params = new URLSearchParams(window.location.search);
-    state.id = params.get("id");
-    state.force = params.get("force_reload") !== null;
-    state.setCurrentPage((+params.get("p") || 1) - 1);
-
     // Set up archive navigation state from the entry source (datatables vs carousel vs direct nav)
     await setupArchiveNavigation();
 
     // Remove the "new" tag with an api call (archives only; tanks don't have an isnew flag)
-    if (!state.id.startsWith("TANK_"))
+    if (!state.isTank)
         Server.callAPI(`/api/archives/${state.id}/isnew`, "DELETE", null, I18N.ReaderErrorClearingNew, null);
 
     // Load metadata for the requested ID and populate the page
     loadContentData().then(() => {
-
-        // Regex look in tags for artist
-        const artist = state.content.value.tags.match(/artist:([^,]+)(?:,|$)/i);
-        if (artist) {
-            const artistName = artist[1];
-            const artistSearchUrl = `/?sort=0&q=artist%3A${encodeURIComponent(artistName)}%24&`;
-            const link = $("<a></a>")
-                .attr("href", artistSearchUrl)
-                .text(artistName);
-            const titleContainer = $("<span></span>")
-                .text(`${state.content.value.title} by `)
-                .append(link);
-            $("#archive-title-overlay").empty().append(titleContainer.clone());
-        } else {
-            $("#archive-title-overlay").text(state.content.value.title);
-        }
 
         $("#tagContainer").append(LRR.buildTagsDiv(state.content.value.tags));
 
@@ -245,9 +312,6 @@ export async function initializeAll(trackProgressLocally, authenticateProgress) 
 
         $("#tagContainer").append(`<div class="archive-summary"/>`);
         $(".archive-summary").text(state.content.value.summary);
-
-        // Get the chapter for the current page (if any)
-        state.currentChapter = getCurrentChapter();
 
         // Load the actual reader pages now that we have basic info
         loadImages()
@@ -375,7 +439,7 @@ export function loadContentData() {
     };
 
     // If the ID is a Tank ID (TANK_xxxx), use the Tankoubon API for metadata
-    if (state.id.startsWith("TANK_")) {
+    if (state.isTank) {
 
         return fetch(new LRR.ApiURL(`/api/tankoubons/${state.id}/full`))
             .then(r => r.ok ? r.json() : Promise.reject(new Error(I18N.ServerInfoError)))
@@ -447,7 +511,7 @@ export function loadContentData() {
  * @returns {{ arcId: string, localPage: number }}
  */
 export function getArchiveForPage(globalPage) {
-    if (state.id.startsWith("TANK_")) {
+    if (state.isTank) {
         const arc = state.content.value.chapters.find(a => globalPage >= a.startPage && globalPage <= a.endPage);
         if (arc)
             return { arcId: arc.id, localPage: globalPage - arc.startPage + 1 };
@@ -490,7 +554,7 @@ function loadImages() {
         generateThumbnails();
     };
 
-    if (state.id.startsWith("TANK_")) {
+    if (state.isTank) {
         // For tanks: fetch pages for each archive and concatenate them
         return Promise.all(
             state.content.value.chapters.map(arc =>
@@ -499,7 +563,6 @@ function loadImages() {
             )
         ).then(results => {
             onLoad(results.flatMap(r => r.pages));
-            state.currentChapter = getCurrentChapter();
         }).catch(() => LRR.showErrorToast(I18N.ReaderArchiveError))
             .finally(onFinally);
     }
@@ -903,19 +966,29 @@ export function toggleBookmark() {
 
     if (state.isBookmarked.value) {
         // Remove from category
-        Server.removeArchiveFromCategory(state.id, localStorage.getItem("bookmarkCategoryId"))
-            .then(() => {
-                state.isBookmarked.value = false;
-            });
-        removeCategoryBadge(localStorage.getItem("bookmarkCategoryId"));
+        removeBookmark();
     } else {
-        // Add to category
-        Server.addArchiveToCategory(state.id, localStorage.getItem("bookmarkCategoryId"))
-            .then(() => {
-                state.isBookmarked.value = true;
-            });
-        addCategoryBadge(localStorage.getItem("bookmarkCategoryId"));
+        addBookmark();
     }
+}
+
+async function addBookmark() {
+    await Server.addArchiveToCategory(state.id, localStorage.getItem("bookmarkCategoryId"));
+    batch(() => {
+        state.isBookmarked.value = true;
+        const category = state.getCategory(localStorage.getItem("bookmarkCategoryId"));
+        if (category) {
+            state.addArchiveCategory(category);
+        }
+    });
+}
+
+async function removeBookmark() {
+    await Server.removeArchiveFromCategory(state.id, localStorage.getItem("bookmarkCategoryId"));
+    batch(() => {
+        state.isBookmarked.value = false;
+        state.removeArchiveCategory(localStorage.getItem("bookmarkCategoryId"));
+    });
 }
 
 // dynamically add bookmark icon if bookmark link is configured.
@@ -1129,8 +1202,6 @@ export async function goToPage(page, force = false) {
         // scroll to top
         window.scrollTo(0, 0);
     }
-
-    updateArchiveOverlay();
 }
 
 function updateProgress() {
@@ -1324,10 +1395,6 @@ function handleFullScreen(enableFullscreen = false) {
     applyContainerWidth();
 }
 
-export function getCurrentChapter() {
-    return findChapterForPage(state.currentPage.value + 1, state.content.value.chapters);
-}
-
 // Find the current chapter (or nested sub-chapter) for the given page.
 function findChapterForPage(page, chapters) {
     if (!chapters) return null;
@@ -1345,62 +1412,86 @@ function findChapterForPage(page, chapters) {
     return null;
 }
 
-export function generateThumbnails() {
-    // Function to evaluate Minion job progress and update thumbnails as they are generated
-    const thumbProgress = function (notes) {
+function generateThumbnails() {
+
+    /**
+     * @param {Array<number>} indices 0-based page indices in reader (tank-wide, for tanks) order
+     */
+    function markThumbnailsReady(indices) {
+        const ready = new Set(state.pageThumbnails.peek());
+        indices.forEach((index) => {
+            if (Number.isInteger(index) && index >= 0) {
+                ready.add(index);
+            }
+        });
+        state.pageThumbnails.value = ready;
+    }
+
+    /**
+     * Function to evaluate Minion job progress and update thumbnails as they are generated
+     * @param {{ total_pages?: number, id?: string } & Object.<number, string> } notes
+     */
+    function thumbProgress(notes) {
         if (notes.total_pages === undefined || notes.id === undefined) { return; }
 
+        const startPage = state.isTank ?
+            state.content.value.chapters.find(ch => ch.id === notes.id).startPage :
+            1;
+
         // Look at all the numbered keys in notes, aka notes.1, notes.2..
+        const ready = [];
         for (let i = 1; i <= notes.total_pages; i++) {
             if (Object.hasOwn(notes, i) && notes[i] === "processed") {
-
-                const startPage = state.id.startsWith("TANK_") ?
-                    state.content.value.chapters.find(ch => ch.id === notes.id).startPage :
-                    1;
-
-                const index = startPage + i - 2; // 0-based global
-                state.pageThumbnails.push(index);
-
-                // Live-update the page thumbnail in the overlay if it's visible
-                if ($(`#${index}_spinner`).attr("loaded") !== "true") {
-                    // Set image source to the thumbnail
-                    const thumbnailUrl = new LRR.ApiURL(`/api/archives/${notes.id}/thumbnail?page=${i}&cachebust=${Date.now()}`);
-                    $(`#${index}_thumb`).attr("src", thumbnailUrl);
-                    $(`#${index}_spinner`).attr("loaded", true);
-                    $(`#${index}_spinner`).hide();
-                }
+                ready.push(startPage + i - 2); // 0-based global
             }
         }
-    };
+        markThumbnailsReady(ready);
+    }
 
-    const fetchThumbsForArc = function(arc) {
+    /**
+     * @param {{id: string, startPage: number, endPage: number}} arc
+     */
+    function fetchThumbsForArc(arc) {
+        const coveredPages = [];
+        for (let idx = arc.startPage - 1; idx < arc.endPage; idx++) {
+            coveredPages.push(idx);
+        }
+
         fetch(new LRR.ApiURL(`/api/archives/${arc.id}/files/thumbnails`), {
             method: "POST",
         })
             .then(response => {
                 if (response.status === 200) {
                     // Thumbnails are already generated, there's nothing to do. Very nice!
-                    for (let idx = arc.startPage - 1; idx < arc.endPage; idx++) {
-                        state.pageThumbnails.push(idx);
-                    }
-                    $(".ttspinner").hide();
+                    markThumbnailsReady(coveredPages);
                     return;
                 }
                 if (response.status === 202) {
                     // Check status and update progress
-                    response.json().then((data) => Server.checkJobStatus(
+                    return response.json().then((data) => Server.checkJobStatus(
                         data.job,
                         false,
-                        (data) => thumbProgress(data.notes), // call progress callback one last time to ensure all thumbs are loaded
-                        () => LRR.showErrorToast(I18N.ThumbJobError),
+                        (data) => {
+                            thumbProgress(data.notes || {});
+                            markThumbnailsReady(coveredPages);
+                        },
+                        () => {
+                            markThumbnailsReady(coveredPages);
+                            LRR.showErrorToast(I18N.ThumbJobError);
+                        },
                         thumbProgress,
                     ));
                 }
+                throw new Error(`Thumbnail generation request failed (${response.status})`);
+            })
+            .catch((error) => {
+                markThumbnailsReady(coveredPages);
+                LRR.showErrorToast(I18N.ThumbJobError, error);
             });
-    };
+    }
 
-    if (state.id.startsWith("TANK_"))
-        fetchThumbsForArc(state.currentChapter);
+    if (state.isTank)
+        state.content.value.chapters.forEach(arc => fetchThumbsForArc(arc)); // Generate thumbnails per archive
     else
         fetchThumbsForArc({
             id: state.id,
@@ -1720,7 +1811,6 @@ function returnToIndex() {
  * @returns {boolean}
  */
 export function toggleOverlay(selector) {
-    updateArchiveOverlay();
     const overlay = $(selector);
     overlay.is(":visible")
         ? LRR.closeOverlay()
