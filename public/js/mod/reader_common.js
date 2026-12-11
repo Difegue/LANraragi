@@ -499,6 +499,7 @@ function loadImages() {
             )
         ).then(results => {
             onLoad(results.flatMap(r => r.pages));
+            state.currentChapter = getCurrentChapter();
         }).catch(() => LRR.showErrorToast(I18N.ReaderArchiveError))
             .finally(onFinally);
     }
@@ -1344,8 +1345,7 @@ function findChapterForPage(page, chapters) {
     return null;
 }
 
-function generateThumbnails() {
-
+export function generateThumbnails() {
     // Function to evaluate Minion job progress and update thumbnails as they are generated
     const thumbProgress = function (notes) {
         if (notes.total_pages === undefined || notes.id === undefined) { return; }
@@ -1400,7 +1400,7 @@ function generateThumbnails() {
     };
 
     if (state.id.startsWith("TANK_"))
-        state.content.value.chapters.forEach(arc => fetchThumbsForArc(arc)); // Generate thumbnails per archive
+        fetchThumbsForArc(state.currentChapter);
     else
         fetchThumbsForArc({
             id: state.id,
