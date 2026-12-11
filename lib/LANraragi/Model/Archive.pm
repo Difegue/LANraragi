@@ -46,7 +46,7 @@ sub get_title ($id) {
 # Functions used when dealing with archives.
 
 # Generates an array of all the archive JSONs in the database that have existing files.
-# This doesn't include Tanks. 
+# This doesn't include Tanks and is very slow. Use the search API instead of this when possible.
 sub generate_archive_list {
 
     my $redis = LANraragi::Model::Config->get_redis;
@@ -403,18 +403,19 @@ sub delete_archive ($id) {
     }
 
     # Remove Stamps
-    my $stamps    = $redis->hget( $id, "stamps" );
+    my $stamps = $redis->hget( $id, "stamps" );
     my @stamps;
 
-    if ( $redis->hexists( $id, "stamps" )) {
+    if ( $redis->hexists( $id, "stamps" ) ) {
         eval { @stamps = @{ decode_json($stamps) } };
         if ($@) {
             die;
         }
-        foreach my $stamp ( @stamps ) {
+        foreach my $stamp (@stamps) {
             $redis->del($stamp);
         }
     } else {
+
         # Stamps attribute was not set, do nothing.
     }
 
