@@ -357,22 +357,24 @@ sub deleted_file_callback ($name) {
         my $redis     = LANraragi::Model::Config->get_redis_config;
         my $redis_arc = LANraragi::Model::Config->get_redis;
 
-        eval {
+        my $filemap_id = $redis->hget( "LRR_FILEMAP", $name );
+
+        # Prune file from filemap
+        $redis->hdel( "LRR_FILEMAP", $name );
+
+        # Blank out filename from DB if we have a valid matching ID
+        if ($filemap_id) {
             exec_with_lock_pure(
-                ["archive-write:$id"],
+                ["archive-write:$filemap_id"],
                 sub {
-                    # Prune file from filemap and blank out filename from DB
-                    my $filemap_id = $redis->hget( "LRR_FILEMAP", $name );
                     $logger->info("Removing file reference in the database entry for $filemap_id.");
-
-                    $redis->hdel( "LRR_FILEMAP", $name );
                     $redis_arc->hset( $filemap_id, "file", "" ) if $filemap_id;
-
-                    invalidate_cache();
                 },
                 $redis
             );
-        };
+        }
+
+        eval { invalidate_cache(); };
 
         $redis->quit();
         $redis_arc->quit();
