@@ -5,7 +5,7 @@ import * as Server from "./server.js";
 import * as LRR from "./common.js";
 import I18N from "i18n";
 import { state, goToPage, loadContentData, stopAutoNextPage, toggleOverlay, closeOverlays, getArchiveForPage } from "./reader_common.js";
-import { SearchableTitle, ToggleLink } from "./reader_components.js";
+import { Rating, SearchableTitle, ToggleLink } from "./reader_components.js";
 import htm from "htm";
 import { h, render } from "preact";
 import { ApiURL, Tags } from "./common.js";
@@ -282,6 +282,35 @@ export function ArchiveOverlay() {
         return state.currentChapter.value ? state.currentChapter.value.name : I18N.ReaderPages;
     });
 
+    function onRatyClick(score) {
+
+        let tags = LRR.splitTagsByNamespace(state.content.value.tags);
+        let selectedRating = score;
+
+        if (selectedRating === null)
+            delete tags.rating;
+        else {
+            // Create a tag with star emoji corresponding to the rating (e.g. rating:⭐⭐⭐ for a 3-star rating)
+            selectedRating = "⭐".repeat(score);
+            tags.rating = [selectedRating];
+        }
+
+        let tagList = LRR.buildTagList(tags);
+        if (state.id.startsWith("TANK_"))
+            Server.updateTagsFromTankoubon(state.id, tagList);
+        else
+            Server.updateTagsFromArchive(state.id, tagList);
+
+        state.content.value = {
+            ...state.content.value,
+            tags: tagList.join(","),
+        };
+    }
+
+    const currentRating = useComputed(() => {
+        return LRR.splitTagsByNamespace(state.content.value.tags).rating?.at(0).length;
+    });
+
     return html`
         <h2 class="ih" id="archive-title-overlay" style="text-align:center"><${SearchableTitle} fallback=${I18N.ArchiveOverview} /></h2>
         <div id="tagContainer" class="caption caption-tags caption-reader">
@@ -324,7 +353,7 @@ export function ArchiveOverlay() {
 
                         ${!state.isTank && html`
                             <h2>${I18N.Rating}</h2>
-                            <div data-raty></div>
+                            <${Rating} onClick=${onRatyClick} rating=${currentRating.value} />
                         `}
                     </div>
                 </${Show}>

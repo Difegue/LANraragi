@@ -10,6 +10,7 @@ import { toggleArchiveOverlay } from "./reader_archive_overlay.js";
 
 import I18N from "i18n";
 import { ApiURL, isUserLogged } from "./common.js";
+import { useEffect, useRef } from "preact/hooks";
 
 const html = htm.bind(h);
 
@@ -78,6 +79,38 @@ export function RightToolbar() {
             <a class="fa fa-compress fa-2x" href="#" title=${I18N.FullScreen} onClick=${(e) => { e.preventDefault(); toggleFullScreen(); }} style=${!fscreen.fullscreenEnabled ? { display: "none" } : {}}></a>
         </div>
     `;
+}
+
+/**
+ * Preact-wrapper for raty.js. Only used in archive overlay, so reusability is not confirmed.
+ */
+export function Rating({rating, onClick}) {
+    const ratyEl = useRef(null);
+    const ratyInstance = useRef(null);
+
+    useEffect(() => {
+        const raty = new Raty(ratyEl.current, {
+            starType: `i`,
+            cancelButton: true,
+            cancelClass: `fas fa-trash raty-cancel`,
+            cancelHint: I18N.ReaderClearRating,
+            cancelPlace: `right`,
+            score: rating,
+            click: onClick});
+        raty.init();
+        ratyInstance.current = raty;
+
+        return () => {
+            ratyInstance.current = null;
+            ratyEl.current?.replaceChildren();
+        };
+    }, []);
+
+    useEffect(() => {
+        ratyInstance.current?.score(rating);
+    }, [rating]);
+
+    return html`<div ref=${ratyEl}></div>`;
 }
 
 export function SearchableTitle({fallback}) {
