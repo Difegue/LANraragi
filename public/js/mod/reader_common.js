@@ -269,9 +269,6 @@ export async function initializeAll(trackProgressLocally, authenticateProgress, 
     // Load metadata for the requested ID and populate the page
     loadContentData().then(() => {
 
-        $("#tagContainer").append(`<div class="archive-summary"/>`);
-        $(".archive-summary").text(state.content.value.summary);
-
         // Load the actual reader pages now that we have basic info
         loadImages()
             .then(() => {

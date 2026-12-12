@@ -358,6 +358,11 @@ export function ArchiveOverlay() {
                     </div>
                 </${Show}>
             </div>
+
+            <div class="archive-summary">
+                ${state.content.value.summary}
+            </div>
+
             <${Tags} tags=${state.content.value.tags} />
         </div>
 
