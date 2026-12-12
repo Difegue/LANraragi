@@ -252,6 +252,15 @@ export function buildTagList(tagsDict) {
     return Object.entries(tagsDict).flatMap(([namespace, tagArray]) => tagArray.map(tag => buildNamespacedTag(namespace, tag)));
 }
 
+
+/**
+ * buildTagsDiv, but as a preact component
+ * @param {{tags: string}} props
+ */
+export function Tags({tags}) {
+    return html`<div dangerouslySetInnerHTML=${{ __html: buildTagsDiv(tags) }}></div>`;
+}
+
 /**
  * Builds a caption div containing clickable tags. Namespaces are resolved on the fly.
  * @param {string} tags string containing all tags, split by commas.

@@ -8,7 +8,7 @@ import { state, goToPage, loadContentData, stopAutoNextPage, toggleOverlay, clos
 import { SearchableTitle, ToggleLink } from "./reader_components.js";
 import htm from "htm";
 import { h, render } from "preact";
-import { ApiURL } from "./common.js";
+import { ApiURL, Tags } from "./common.js";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { batch, useComputed } from "@preact/signals";
 import { Show } from "@preact/signals/utils";
@@ -329,6 +329,7 @@ export function ArchiveOverlay() {
                     </div>
                 </${Show}>
             </div>
+            <${Tags} tags=${state.content.value.tags} />
         </div>
 
         <br /><br />

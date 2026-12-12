@@ -269,8 +269,6 @@ export async function initializeAll(trackProgressLocally, authenticateProgress, 
     // Load metadata for the requested ID and populate the page
     loadContentData().then(() => {
 
-        $("#tagContainer").append(LRR.buildTagsDiv(state.content.value.tags));
-
         const ratyEl = document.querySelector(`[data-raty]`);
         if (ratyEl) {
             const rating = LRR.splitTagsByNamespace(state.content.value.tags).rating?.at(0).length;
