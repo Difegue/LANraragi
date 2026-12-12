@@ -137,13 +137,6 @@ export let state = {
     width2: signal(0),
     height2: signal(0),
     size2: signal(0),
-    artist: computed(() => {
-        const res = state.content.value.tags.match(/artist:([^,]+)(?:,|$)/i);
-        if (res) {
-            return res[1];
-        }
-        return "";
-    }),
     /**
      * @param {number} newCount
      */
