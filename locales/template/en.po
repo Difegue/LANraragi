@@ -2046,4 +2046,10 @@ msgstr "Searching for duplicates..."
 msgid "No duplicates found!"
 msgstr "No duplicates found!"
 
+msgid "Delete every ticked archive, in every group"
+msgstr "Delete every ticked archive, in every group"
+
+msgid "Mass Delete"
+msgstr "Mass Delete"
+
 # ------End of Duplicates.html.tt2------

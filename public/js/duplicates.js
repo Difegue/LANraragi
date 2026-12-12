@@ -7,8 +7,6 @@ import I18N from "i18n";
 
 const Duplicates = {};
 
-Duplicates.dt = {};
-
 
 Duplicates.initializeAll = function () {
     // bind events to DOM
@@ -38,7 +36,6 @@ Duplicates.initializeAll = function () {
     }
 
     $(document).on("change.duplicate-select-condition", ".duplicate-select-condition", Duplicates.conditionChange);
-    Duplicates.initializeDataTable();
 };
 
 /**
@@ -89,51 +86,19 @@ Duplicates.pollMinionJob = function (job) {
     );
 };
 
-Duplicates.drawCallbackDataTable = function (settings) {
-    var groupColumn = 0;
-    var api = this.api();
-    var rows = api.rows({ page: "current" }).nodes();
-    var lastGroup = null;
-
-    // Iterate over the data once to insert group rows at end of each group
-    api.column(groupColumn, { page: "current" })
-        .data()
-        .each(function (group, i) {
-            if (lastGroup && lastGroup !== group) {
-                $(rows).eq(i).before(
-                    `<tr class="separator"><td colspan="10" style="padding: 0px;"></td></tr>`
-                );
-            }
-            lastGroup = group;
-        });
-};
-
-Duplicates.initializeDataTable = function () {
-
-    // Classes for even/odd lines
-    $.fn.dataTableExt.oStdClasses.sStripeOdd = "gtr0";
-    $.fn.dataTableExt.oStdClasses.sStripeEven = "gtr1";
-
-    Duplicates.dt = $("#ds").DataTable({
-        dom: `<"table-control-wrapper" <"search-box" f><"length-box" l>><t><p>`,
-        // avoid sorting columns as it messes with the grouping
-        columns: [
-            { title: "Group-Key", visible: false },
-            { title: "", orderable: false, width: "20px" },
-            { title: "Title", orderable: false },
-            { title: "Pages", orderable: false, width: "52px" },
-            { title: "Filename", orderable: false },
-            { title: "Filesize", orderable: false },
-            { title: "Date", orderable: false },
-            { title: "Tags", orderable: false },
-            { title: "Action", orderable: false }
-        ],
-        order: [[0, "asc"]],
-        autoWidth: false,
-        pageLength: 10,
-        deferRender: true,
-        drawCallback: Duplicates.drawCallbackDataTable
-    });
+/**
+ * Takes a group of rows that should be removed from the page.
+ * First removes the rows themselves.
+ * Then checks if the group is empty or has 1 item to delete it as well.
+ * Afterwards, clears and re-applies the row highlighting to have alternating row colors.
+ * @param {*} rows The archives' rows
+ */
+Duplicates.removeRows = function (rows) {
+    const groups = rows.closest(".duplicate-group");
+    rows.remove();
+    groups.filter((_, group) => $(group).find("tr[data-id]").length < 2).remove();
+    // The template stripes rows by their position: stripe the rows left again
+    groups.each((_, group) => $(group).find("tr.gtr0, tr.gtr1").each((i, row) => $(row).removeClass("gtr0 gtr1").addClass(`gtr${i % 2}`)));
 };
 
 Duplicates.compareDuplicates = function (rows, field, fieldType, order = "desc") {
@@ -192,9 +157,7 @@ Duplicates.conditionChange = function (event) {
     }
 
     $(".duplicate-group").each((_, group) => {
-        // Find all rows of a group
-        var groupRow = $(group);
-        var rowsInGroup = groupRow.add(groupRow.nextUntil(".separator"));
+        const rowsInGroup = $(group).find("tr[data-id]");
 
         // Compare rows in group according to selected option
         switch (option) {
@@ -218,6 +181,7 @@ Duplicates.conditionChange = function (event) {
 };
 
 Duplicates.deleteArchive = function (event) {
+    const row = $(event.currentTarget).closest("tr");
     LRR.showPopUp({
         text: I18N.ConfirmArchiveDeletion,
         icon: "warning",
@@ -228,8 +192,7 @@ Duplicates.deleteArchive = function (event) {
         confirmButtonColor: "#d33",
     }).then((result) => {
         if (result.isConfirmed) {
-            let archiveId = $(event.currentTarget).attr("data-id");
-            Server.deleteArchive(archiveId, () => { Duplicates.dt.row($(event.currentTarget).parents("tr")).remove().draw(); });
+            Server.deleteArchive(row.attr("data-id"), () => Duplicates.removeRows(row));
         }
     });
 };
@@ -245,14 +208,8 @@ Duplicates.deleteArchives = function () {
         confirmButtonColor: "#d33",
     }).then((result) => {
         if (result.isConfirmed) {
-            $("table tbody tr").each(function () {
-                const row = $(this);
-                const isChecked = row.find(".form-check-input").is(":checked");
-                const dataId = row.find(".delete-archive").attr("data-id");
-
-                if (isChecked && dataId) {
-                    Server.deleteArchive(dataId, () => { Duplicates.dt.row(row).remove().draw(); });
-                }
+            $(".duplicate-group tr[data-id]").has(".form-check-input:checked").each((_, row) => {
+                Server.deleteArchive(row.dataset.id, () => Duplicates.removeRows($(row)));
             });
         }
     });
