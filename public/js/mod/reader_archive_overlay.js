@@ -4,7 +4,7 @@
 import * as Server from "./server.js";
 import * as LRR from "./common.js";
 import I18N from "i18n";
-import { state, goToPage, loadContentData, stopAutoNextPage, toggleOverlay, getArchiveForPage } from "./reader_common.js";
+import { state, goToPage, loadContentData, stopAutoNextPage, toggleOverlay, closeOverlays, getArchiveForPage } from "./reader_common.js";
 import { SearchableTitle, ToggleLink } from "./reader_components.js";
 import htm from "htm";
 import { h, render } from "preact";
@@ -75,7 +75,7 @@ function PageList() {
             console.error(`Invalid page number, should be a positive integer: ${pageNumber}`);
         }
         e.preventDefault();
-        LRR.closeOverlay();
+        closeOverlays();
         return goToPage(pageNumber - 1);
     }
 
@@ -115,7 +115,7 @@ function PageList() {
                     const thumbnailKey = `${arcId}:${localPage}`;
 
                     return html`
-                    <div class="${thumbCss} quick-thumbnail" style='display: inline-block; cursor: pointer'  onclick=${(e) => onImgClick(e, pageNumber)}>
+                    <div key=${pageNumber} class="${thumbCss} quick-thumbnail" style='display: inline-block; cursor: pointer'  onclick=${(e) => onImgClick(e, pageNumber)}>
                         <span class='page-number'>${I18N.ReaderPage(pageNumber)}</span>
                         <${PageThumbnail} key=${thumbnailKey} src=${thumbnailUrl} alt=${I18N.ReaderPage(pageNumber)} ready=${thumbnailReady} />
                         <${Show} when="${LRR.isUserLogged}">
@@ -227,7 +227,7 @@ export function ArchiveOverlay() {
 
     async function deleteArchive(e) {
         e.preventDefault();
-        LRR.closeOverlay();
+        closeOverlays();
         try {
             const result = await LRR.showPopUp({
                 text: state.isTank ? I18N.ConfirmTankoubonDeletion : I18N.ConfirmArchiveDeletion,
@@ -341,7 +341,7 @@ export function ArchiveOverlay() {
             <${ChapterSelector} />
         </div>
 
-        <${PageList} />
+        ${state.archiveOverlayOpen.value && html`<${PageList} />`}
     `;
 }
 
@@ -359,7 +359,7 @@ export async function addTocSection(pageNumber, currentTitle = null) {
         console.error(`Invalid page number, should be a positive integer: ${pageNumber}`);
     }
 
-    LRR.closeOverlay();
+    closeOverlays();
     const result = await LRR.showPopUp({
         title: I18N.ReaderTocPrompt,
         input: "text",
@@ -386,7 +386,7 @@ export async function addTocSection(pageNumber, currentTitle = null) {
 
 export async function removeTocSection() {
 
-    LRR.closeOverlay();
+    closeOverlays();
     const result = await LRR.showPopUp({
         text: I18N.ReaderDeleteTocPrompt,
         icon: "warning",
@@ -410,5 +410,6 @@ export async function removeTocSection() {
 
 export function toggleArchiveOverlay() {
     stopAutoNextPage();
+    state.archiveOverlayOpen.value = !state.archiveOverlayOpen.value;
     return toggleOverlay("#archivePagesOverlay");
 }

@@ -123,6 +123,7 @@ export let state = {
     },
     stampedPages: signal(/** @type {Array<number>}*/[]),
     overlayFiltered: signal(false),
+    archiveOverlayOpen: signal(false),
     pageNaviState: true,
     wakeLock: null,
     isBookmarked: signal(/** @type {boolean|null} */null),
@@ -212,7 +213,7 @@ export async function initializeAll(trackProgressLocally, authenticateProgress, 
     $(document).on("keydown", (e) => { if (e.which === 32) handleShortcuts(e); });
     $(document).on("wheel", handleWheel);
 
-    $(document).on("click.close-overlay", "#overlay-shade", LRR.closeOverlay);
+    $(document).on("click.close-overlay", "#overlay-shade", closeOverlays);
     $(document).on("click.regenerate-archive-cache", "#regenerate-cache", () => {
         window.location.href = new LRR.ApiURL(`/reader?id=${state.id}&force_reload`);
     });
@@ -717,7 +718,7 @@ function handleShortcuts(e) {
             returnToIndex();
             break;
         case 27: // escape
-            LRR.closeOverlay();
+            closeOverlays();
             break;
         case 32: // spacebar
             spaceScrollProcessInput(e);
@@ -1806,10 +1807,15 @@ function returnToIndex() {
 export function toggleOverlay(selector) {
     const overlay = $(selector);
     overlay.is(":visible")
-        ? LRR.closeOverlay()
+        ? closeOverlays()
         : $("#overlay-shade").fadeTo(150, 0.6, () => overlay.show());
 
     return false; // needs to return false to prevent scrolling to top
+}
+
+export function closeOverlays() {
+    state.archiveOverlayOpen.value = false;
+    LRR.closeOverlay();
 }
 
 async function requestWakeLock() {
