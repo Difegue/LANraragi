@@ -68,10 +68,14 @@ sub index {
                 }
             }
         }
-        push @duplicates, \@archives;
+        # A group shrunk to a single archive by deletions isn't shown
+        push @duplicates, \@archives if @archives > 1;
     }
 
     $redis->quit();
+
+    # Perl hashes come back in a random order: sort the groups by the title of their first archive
+    @duplicates = sort { lc $a->[0]{title} cmp lc $b->[0]{title} } @duplicates;
 
     $self->render(
         template   => "duplicates",
