@@ -32,7 +32,25 @@
         const trackProgressLocally = "[% use_local %]" === "1";
         const authenticateProgress = "[% auth_progress %]" === "1";
 
-        await Reader.initializeAll(trackProgressLocally, authenticateProgress);
+        const categories = [
+            [% FOREACH categories %]
+                {
+                    id: [% c.json_esc(id) %],
+                    name: [% c.json_esc(name) %],
+                },
+            [% END %]
+        ];
+
+        const arcCategories = [
+        [% FOREACH arc_categories %]
+            {
+                id: [% c.json_esc(id) %],
+                name: [% c.json_esc(name) %],
+            },
+        [% END %]
+        ];
+
+        await Reader.initializeAll(trackProgressLocally, authenticateProgress, categories, arcCategories);
     </script>
 </head>
 
@@ -81,77 +99,7 @@
     </div>
 
     <div id="overlay-shade"></div>
-    <div id="archivePagesOverlay" class="id1 base-overlay page-overlay" style="display:none" loaded="false">
-        <h2 class="ih" id="archive-title-overlay" style="text-align:center">[% c.lh("Archive Overview") %]</h2>
-        <div id="tagContainer" class="caption caption-tags caption-reader">
-            <br>
-            <div style="margin-bottom:16px;">
-                <div class="id3 nocrop reader-thumbnail">
-                    <img id="reader-overview-thumbnail" src="[% IF is_tank %][% c.url_for("/api/tankoubons/$id/thumbnail") %][% ELSE %][% c.url_for("/api/archives/$id/thumbnail") %][% END %]" />
-                </div>
-
-                [% IF userlogged %]
-                <div style="display:inline-block; vertical-align: middle;">
-
-                    <h2>[% c.lh("Admin Options") %]</h2>
-
-                    <input id="edit-archive" class='stdbtn' type='button' value="[% IF is_tank %][% c.lh("Edit Tankoubon") %][% ELSE %][% c.lh("Edit Archive Metadata") %][% END %]"/>
-                    <input id="delete-archive" class='stdbtn' type='button' value="[% IF is_tank %][% c.lh("Delete Tankoubon") %][% ELSE %][% c.lh("Delete Archive") %][% END %]"/><br>
-
-                    <h2>[% c.lh("Categories") %]</h2>
-
-                    <div id="archive-categories" style="display:inline-block">
-                        [% FOREACH arc_categories %]
-                        <div class="gt" style="font-size:14px; padding:4px">
-                            <a href="[% c.url_for("/").query("c=$id") %]">
-                                <span class="label">[% name | html %]</span>
-                            </a>
-                            <a href="#" class="remove-category" data-id="[% id %]"
-                                style="margin-left:4px; margin-right:2px">×</a>
-                            </a>
-                        </div>
-                        [% END %]
-                    </div>
-
-                    <br />
-                    <span>[% c.lh("Add to : ") %]</span>
-                    <select id="category" class="favtag-btn" style="width:200px">
-                        <option selected value="">[% c.lh(" -- No Category -- ") %]</option>
-                        [% FOREACH categories %]
-                        <option value="[% id %]">[% name | html %]</option>
-                        [% END %]
-                    </select>
-                    <a class="fas fa-plus" id="add-category" href="#" style="padding:12px" title="[% c.lh('Add Archive to Category') %]"></a>
-
-                    [% UNLESS is_tank %]
-                    <h2>[% c.lh("Rating") %]</h2>
-                    <div data-raty></div>
-                    [% END %]
-                </div>
-                [% END %]
-            </div>
-        </div>
-
-        <br><br>
-
-        <div class="overlay-bar">
-            <div class="overlay-bar-left">
-                <a class="fas fa-stamp" id="filter-stamped" href="#" style="padding:8px; font-size:14px" title="[% c.lh("Filter stamped pages") %]"></a>
-            </div>
-            <h2 id="overlay-section" class="ih">[% c.lh("Pages") %]</h2>
-            <div class="chapter-selector"></div>
-        </div>
-
-        <div id="extract-spinner" style="width: 80%; margin-left: auto; margin-right: auto">
-            <p class="loading-spinner">
-                <i id="spinner" class="fa fa-dharmachakra fa-4x fa-spin"></i>
-            </p>
-            [% c.lh("Working on it...") %]
-        </div>
-
-        <div id="pages-section">
-    </div>
-    </div>
+    <div id="archivePagesOverlay" class="id1 base-overlay page-overlay" style="display:none"></div>
     <div id="settingsOverlay" class="id1 base-overlay small-overlay" style="display:none"></div>
 
     <div id="reader-help" style="display: none;">
