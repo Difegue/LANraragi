@@ -160,7 +160,7 @@ sub index_tags_for_id ( $redis, $redistx, $index_id, $archive_id ) {
         $t = trim_CRLF($t);
 
         # The following are basic and therefore don't count as "tagged"
-        $has_tags = 1 unless $t =~ /(artist|parody|series|language|event|group|date_added|timestamp|source|rating|):.*/;
+        $has_tags = 1 unless $t =~ /(artist|parody|series|language|event|group|date_added|timestamp|source|rating):.*/;
 
         # If the tag is a source: tag, add it to the URL index. This always uses the original archive ID.
         if ( $t =~ /source:(.*)/i ) {
