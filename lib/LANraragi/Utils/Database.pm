@@ -561,7 +561,7 @@ sub update_indexes ( $id, $oldtags, $newtags ) {
     foreach my $tag (@newtags) {
 
         # The following are basic and therefore don't count as "tagged"
-        $has_tags = 1 unless $tag =~ /(artist|parody|series|language|event|group|date_added|timestamp|source):.*/;
+        $has_tags = 1 unless $tag =~ /(artist|parody|series|language|event|group|date_added|timestamp|source|rating):.*/;
 
         unless ($is_tank) {
 

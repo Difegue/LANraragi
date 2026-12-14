@@ -29,7 +29,7 @@ sub get_archive_count {
 sub get_page_stat {
 
     my $redis = LANraragi::Model::Config->get_redis_config;
-    my $stat  = ($redis->get("LRR_TOTALPAGESTAT") || 0) + 0;
+    my $stat  = ( $redis->get("LRR_TOTALPAGESTAT") || 0 ) + 0;
     $redis->quit();
 
     return $stat;
@@ -160,7 +160,7 @@ sub index_tags_for_id ( $redis, $redistx, $index_id, $archive_id ) {
         $t = trim_CRLF($t);
 
         # The following are basic and therefore don't count as "tagged"
-        $has_tags = 1 unless $t =~ /(artist|parody|series|language|event|group|date_added|timestamp|source):.*/;
+        $has_tags = 1 unless $t =~ /(artist|parody|series|language|event|group|date_added|timestamp|source|rating|):.*/;
 
         # If the tag is a source: tag, add it to the URL index. This always uses the original archive ID.
         if ( $t =~ /source:(.*)/i ) {
