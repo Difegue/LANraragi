@@ -5,6 +5,8 @@ use warnings;
 use utf8;
 use Cwd 'abs_path';
 use URI::Escape;
+use feature qw(say signatures);
+no warnings 'experimental::signatures';
 
 use Mojo::Util qw(xml_escape);
 use Minion;
@@ -83,10 +85,9 @@ sub get_redis_metrics {
     return get_redis_internal(&get_metricsdb);
 }
 
-sub get_redis_internal {
+sub get_redis_internal ($db_number) {
 
-    my $db      = $_[0];
-    my $redisad = &get_redisad;
+    my $redisad = get_redisad();
 
     # Default redis server location is localhost:6379.
     # Auto-reconnect on, one attempt every 2ms up to 3 seconds. Die after that.
@@ -95,25 +96,22 @@ sub get_redis_internal {
         ( $redisad =~ m{^/} ? ( sock => $redisad ) : ( server => $redisad ) ),
         debug     => $ENV{LRR_DEVSERVER} ? "1" : "0",
         reconnect => 3,
-        &get_redispassword ? ( password => &get_redispassword ) : ()
+        get_redispassword() ? ( password => get_redispassword() ) : ()
     );
 
     # Switch to specced database
-    $redis->select($db);
+    $redis->select($db_number);
     return $redis;
 }
 
-#get_redis_conf(parameter, default)
-#Gets a parameter from the Redis database. If it doesn't exist, we return the default given as a second parameter.
-sub get_redis_conf {
-    my $param   = $_[0];
-    my $default = $_[1];
+# Gets a parameter from the Redis database. If it doesn't exist, we return the default given as a second parameter.
+sub get_redis_conf ( $parameter, $default ) {
 
     my $redis = get_redis_config();
 
-    if ( $redis->hexists( "LRR_CONFIG", $param ) ) {
+    if ( $redis->hexists( "LRR_CONFIG", $parameter ) ) {
 
-        my $value = redis_decode( $redis->hget( "LRR_CONFIG", $param ) );
+        my $value = redis_decode( $redis->hget( "LRR_CONFIG", $parameter ) );
 
         # Failsafe against blank config values
         unless ( $value =~ /^\s*$/ ) {
@@ -194,31 +192,46 @@ sub get_disable_openapi {
     return &get_redis_conf( "disableopenapi", "0" );
 }
 
-sub get_htmltitle        { return xml_escape( &get_redis_conf( "htmltitle", "LANraragi" ) ) }
-sub get_motd             { return xml_escape( &get_redis_conf( "motd",      "Welcome to this Library running LANraragi!" ) ) }
-sub get_tempmaxsize      { return &get_redis_conf( "tempmaxsize",     "500" ) }
-sub get_pagesize         { return &get_redis_conf( "pagesize",        "100" ) }
-sub enable_pass          { return &get_redis_conf( "enablepass",      "1" ) }
-sub enable_nofun         { return &get_redis_conf( "nofunmode",       "0" ) }
-sub enable_cors          { return &get_redis_conf( "enablecors",      "0" ) }
-sub enable_metrics       { return &get_redis_conf( "enablemetrics",   "0" ) }
-sub get_apikey           { return &get_redis_conf( "apikey",          "" ) }
-sub enable_localprogress { return &get_redis_conf( "localprogress",   "0" ) }
-sub enable_authprogress  { return &get_redis_conf( "authprogress",    "0" ) }
-sub enable_tagrules      { return &get_redis_conf( "tagruleson",      "1" ) }
-sub enable_resize        { return &get_redis_conf( "enableresize",    "0" ) }
-sub get_threshold        { return &get_redis_conf( "sizethreshold",   "1000" ) }
-sub get_readquality      { return &get_redis_conf( "readerquality",   "50" ) }
-sub get_style            { return &get_redis_conf( "theme",           "modern.css" ) }
-sub enable_dateadded     { return &get_redis_conf( "usedateadded",    "1" ) }
-sub use_lastmodified     { return &get_redis_conf( "usedatemodified", "0" ) }
-sub enable_cryptofs      { return &get_redis_conf( "enablecryptofs",  "0" ) }
-sub get_hqthumbpages     { return &get_redis_conf( "hqthumbpages",    "0" ) }
-sub get_jxlthumbpages    { return &get_redis_conf( "jxlthumbpages",   "0" ) }
-sub get_replacedupe      { return &get_redis_conf( "replacedupe",     "0" ) }
-sub can_replacetitles    { return &get_redis_conf( "replacetitles",   "1" ) }
-sub get_language         { return &get_redis_conf( "language",        "auto" ) }
+sub get_metadata_plugin_order {
+
+    # The default metadata plugin execution order is just the regex plugin first.
+    my $saved_order = &get_redis_conf( "pluginorder", '["regexplugin"]' );
+    my $order       = eval { decode_json($saved_order) };
+
+    if ( $@ || ref($order) ne "ARRAY" || grep { !defined($_) || ref($_) } @{$order} ) {
+
+        # Incorrect JSON decode, fallback to default
+        return ["regexplugin"];
+    }
+
+    return $order;
+}
+
+sub get_htmltitle          { return xml_escape( &get_redis_conf( "htmltitle", "LANraragi" ) ) }
+sub get_motd               { return xml_escape( &get_redis_conf( "motd",      "Welcome to this Library running LANraragi!" ) ) }
+sub get_tempmaxsize        { return &get_redis_conf( "tempmaxsize",        "500" ) }
+sub get_pagesize           { return &get_redis_conf( "pagesize",           "100" ) }
+sub enable_pass            { return &get_redis_conf( "enablepass",         "1" ) }
+sub enable_nofun           { return &get_redis_conf( "nofunmode",          "0" ) }
+sub enable_cors            { return &get_redis_conf( "enablecors",         "0" ) }
+sub enable_metrics         { return &get_redis_conf( "enablemetrics",      "0" ) }
+sub get_apikey             { return &get_redis_conf( "apikey",             "" ) }
+sub enable_localprogress   { return &get_redis_conf( "localprogress",      "0" ) }
+sub enable_authprogress    { return &get_redis_conf( "authprogress",       "0" ) }
+sub enable_tagrules        { return &get_redis_conf( "tagruleson",         "1" ) }
+sub enable_resize          { return &get_redis_conf( "enableresize",       "0" ) }
+sub get_threshold          { return &get_redis_conf( "sizethreshold",      "1000" ) }
+sub get_readquality        { return &get_redis_conf( "readerquality",      "50" ) }
+sub get_style              { return &get_redis_conf( "theme",              "modern.css" ) }
+sub enable_dateadded       { return &get_redis_conf( "usedateadded",       "1" ) }
+sub use_lastmodified       { return &get_redis_conf( "usedatemodified",    "0" ) }
+sub enable_cryptofs        { return &get_redis_conf( "enablecryptofs",     "0" ) }
+sub get_hqthumbpages       { return &get_redis_conf( "hqthumbpages",       "0" ) }
+sub get_jxlthumbpages      { return &get_redis_conf( "jxlthumbpages",      "0" ) }
+sub get_replacedupe        { return &get_redis_conf( "replacedupe",        "0" ) }
+sub can_replacetitles      { return &get_redis_conf( "replacetitles",      "1" ) }
+sub get_language           { return &get_redis_conf( "language",           "auto" ) }
 sub get_excludednamespaces { return &get_redis_conf( "excludednamespaces", "source, date_added" ) }
-sub get_ignoredfiles     { return &get_redis_conf( "ignoredfiles",    "" ) }
+sub get_ignoredfiles       { return &get_redis_conf( "ignoredfiles",       "" ) }
 
 1;

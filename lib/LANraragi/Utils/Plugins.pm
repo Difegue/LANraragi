@@ -4,13 +4,13 @@ use strict;
 use warnings;
 use utf8;
 
-use Mojo::JSON                 qw(decode_json);
-use Cwd                        qw(getcwd);
+use Mojo::JSON qw(decode_json);
+use Cwd        qw(getcwd);
 use Config;
-use IPC::Cmd                   qw(run);
-use LANraragi::Utils::Logging  qw(get_logger);
-use LANraragi::Utils::Path     qw(path_to_package);
-use LANraragi::Utils::Redis    qw(redis_decode);
+use IPC::Cmd                  qw(run);
+use LANraragi::Utils::Logging qw(get_logger);
+use LANraragi::Utils::Path    qw(path_to_package);
+use LANraragi::Utils::Redis   qw(redis_decode);
 
 use constant IS_UNIX => ( $Config{osname} ne 'MSWin32' );
 
@@ -25,15 +25,16 @@ use Module::Pluggable require => 1, search_path => ['LANraragi::Plugin'];
 # Functions related to the Plugin system.
 # This mostly contains the glue for parameters w/ Redis, the meat of Plugin execution is in Model::Plugins.
 use Exporter 'import';
-our @EXPORT_OK =
-  qw(get_plugins get_downloader_for_url get_plugin get_enabled_plugins get_plugin_parameters is_plugin_enabled use_plugin register_plugin unregister_plugin read_registered_plugins check_plugin_loads infer_plugin_origin);
+our @EXPORT_OK = qw(get_plugins get_downloader_for_url get_plugin get_enabled_plugins get_plugin_parameters is_plugin_enabled
+  use_plugin register_plugin unregister_plugin read_registered_plugins check_plugin_loads infer_plugin_origin
+  sort_plugins_by_order);
 
 # Get metadata of all registered plugins with the defined type. Returns an array of hashes.
 sub get_plugins {
 
-    my $type    = shift;
-    my $redis   = LANraragi::Model::Config->get_redis_config;
-    my $logger  = get_logger( "Plugin System", "lanraragi" );
+    my $type       = shift;
+    my $redis      = LANraragi::Model::Config->get_redis_config;
+    my $logger     = get_logger( "Plugin System", "lanraragi" );
     my %registered = read_registered_plugins($redis);
     my @validplugins;
 
@@ -97,24 +98,65 @@ sub get_downloader_for_url {
 
 sub get_enabled_plugins {
 
-    my $type    = shift;
-    my @plugins = get_plugins($type);
+    # Only Metadata plugins can be enabled/auto'd
+    my @plugins = get_plugins("metadata");
     my @enabled;
 
     foreach my $pluginfo (@plugins) {
 
         if ( is_plugin_enabled( $pluginfo->{namespace} ) ) {
+            $pluginfo->{enabled} = 1;
             push( @enabled, $pluginfo );
         }
     }
+
+    # Sort the list based on the plugin order saved in the DB
+    my $order = LANraragi::Model::Config->get_metadata_plugin_order;
+    @enabled = sort_plugins_by_order( \@enabled, $order );
+
     return @enabled;
+}
+
+sub sort_plugins_by_order {
+
+    my ( $plugins, $order ) = @_;
+    my @plugins = @{$plugins};
+    my $plug;
+
+    my @res = ();
+
+    # Hash of plugin namespace => position in the source list
+    my %original_position;
+    for my $j ( 0 .. $#plugins ) {
+        $plug = $plugins[$j]->{namespace};
+        $original_position{$plug} = $j;
+    }
+
+    # Build result array by pulling from plugins in the order we have
+    for my $i ( 0 .. $#{$order} ) {
+        $plug = $order->[$i];
+
+        # Avoid plugins in the order but not on the server, or plugins already added to the result array
+        next unless exists $original_position{$plug};
+        next if grep { $_->{namespace} eq $plug } @res;
+        push( @res, $plugins[ $original_position{$plug} ] );
+    }
+
+    # Add the remaining plugins that are not in the desired order list
+    for my $j ( 0 .. $#plugins ) {
+        $plug = $plugins[$j]->{namespace};
+        next if grep { $_->{namespace} eq $plug } @res;
+        push( @res, $plugins[$j] );
+    }
+
+    return @res;
 }
 
 # Look up an installed plugin by namespace for invocation.
 sub get_plugin {
 
-    my $name    = shift;
-    my $logger  = get_logger( "Plugin System", "lanraragi" );
+    my $name   = shift;
+    my $logger = get_logger( "Plugin System", "lanraragi" );
 
     # Plugin must have a recorded installed_path to be callable.
     # Uninstall hdels installed_path while preserving user config; gating on
@@ -137,13 +179,13 @@ sub get_plugin {
 }
 
 sub check_plugin_loads {
-    my ($install_relpath)   = @_;
-    my $script              = getcwd() . "/script/check_plugin_loads.pl";
-    my $timeout             = 20;
+    my ($install_relpath) = @_;
+    my $script            = getcwd() . "/script/check_plugin_loads.pl";
+    my $timeout           = 20;
 
     return IS_UNIX
-        ? check_plugin_loads_unix( $script, $install_relpath, $timeout )
-        : check_plugin_loads_win32( $script, $install_relpath, $timeout );
+      ? check_plugin_loads_unix( $script, $install_relpath, $timeout )
+      : check_plugin_loads_win32( $script, $install_relpath, $timeout );
 }
 
 sub check_plugin_loads_unix {
@@ -165,18 +207,15 @@ sub check_plugin_loads_unix {
     $detail =~ s/\s+\z//;
 
     return ( 'invalid', $detail || "plugin failed to load" ) if $stdout =~ /^PLUGIN_INVALID$/m;
-    return ( 'error', $detail || ( $err // "no diagnostic output" ) );
+    return ( 'error',   $detail || ( $err // "no diagnostic output" ) );
 }
 
 sub check_plugin_loads_win32 {
     my ( $script, $install_relpath, $timeout ) = @_;
- 
+
     my $proc;
-    my $created = Win32::Process::Create(
-        $proc, undef,
-        "perl \"$script\" \"$install_relpath\"",
-        0, Win32::Process::NORMAL_PRIORITY_CLASS(), "."
-    );
+    my $created = Win32::Process::Create( $proc, undef, "perl \"$script\" \"$install_relpath\"",
+        0, Win32::Process::NORMAL_PRIORITY_CLASS(), "." );
     return ( 'error', "could not start load check (Win32::Process::Create failed)" ) unless $created;
 
     unless ( $proc->Wait( $timeout * 1000 ) ) {
@@ -189,8 +228,8 @@ sub check_plugin_loads_win32 {
         return ( 'error', "could not read load check exit code" );
     }
 
-    return ( 'ok',      undef )                     if $exit == 0;
-    return ( 'invalid', "plugin failed to load" )   if $exit == 1;
+    return ( 'ok',      undef )                   if $exit == 0;
+    return ( 'invalid', "plugin failed to load" ) if $exit == 1;
     return ( 'error',   "load check exited with code $exit" );
 }
 
@@ -220,6 +259,7 @@ sub get_plugin_parameters {
 
         # Replace with saved values if they exist
         if ( $redis->hexists( $namerds, "enabled" ) ) {
+
             # We don't decode this value in case there's UTF8 characters in plugin config.
             my $saved_config = $redis->hget( $namerds, "customargs" );
 
@@ -282,21 +322,14 @@ sub unregister_plugin {
     my ( $redis, $namespace ) = @_;
 
     my $namerds = "LRR_PLUGIN_" . uc($namespace);
-    $redis->hdel(
-        $namerds,
-        "installed_path",
-        "installed_version",
-        "installed_registry",
-        "installed_sha256",
-        "type",
-    );
+    $redis->hdel( $namerds, "installed_path", "installed_version", "installed_registry", "installed_sha256", "type", );
 }
 
 # Return a map of namespace -> installed_path of all registered plugins.
 sub read_registered_plugins {
-    my $redis   = shift;
+    my $redis = shift;
 
-    my @keys    = $redis->keys("LRR_PLUGIN_*");
+    my @keys = $redis->keys("LRR_PLUGIN_*");
     my %registered;
     foreach my $key (@keys) {
         next unless $redis->hexists( $key, "installed_path" );
@@ -310,8 +343,8 @@ sub read_registered_plugins {
 
 # Return the installed_path for a registered plugin.
 sub read_registered_plugin_path {
-    my $redis       = shift;
-    my $namespace   = shift;
+    my $redis     = shift;
+    my $namespace = shift;
 
     my $namerds = "LRR_PLUGIN_" . uc($namespace);
     return unless $redis->hexists( $namerds, "installed_path" );

@@ -941,26 +941,12 @@ msgstr ""
 
 # ------End of Logs.html.tt2------
 # ------Start of Plugins.html.tt2------
+
 msgid "Plugin Configuration"
 msgstr "Programvaretilleggskonfigurasjon"
 
-msgid "Enable/Disable Auto-Plugin on metadata plugins by checking the toggles."
-msgstr ""
-"Aktiver/deaktiver Auto-Programvaretillegg på metadata-programvaretillegg ved "
-"å bruke bryterne."
-
-msgid "Plugins will be automatically used on new archives if they're toggled here."
-msgstr ""
-"Programvaretillegg vil automatisk bli brukt på nye arkiver om de er skrudd "
-"på her."
-
 msgid "If they have configuration variables, you can set them here as well."
 msgstr "Om de har konfigurasjonsvariabler kan du sette de her også."
-
-msgid "You can also trigger Scripts here. Triggering a script will save your Plugin settings beforehand."
-msgstr ""
-"Du kan også kjøre skript herfra. Når du kjører et skript, vil "
-"programvaretillegg-innstillingene dine lagres på forhånd."
 
 msgid "Login Plugins"
 msgstr "Programvaretillegg for Pålogging"
@@ -977,19 +963,11 @@ msgstr "Programvaretillegg for Metadata"
 msgid "Allow Plugins to replace archive titles:"
 msgstr "Tillat Programvaretillegg å erstatte arkiv tittler:"
 
-msgid "If enabled, metadata plugins will be able to change the title of your archives alongside adding tags to them."
-msgstr ""
-"Hvis aktivert, vil programvaretillegg for metadata kunne endre tittelen på "
-"arkivene dine i tillegg til å legge til tagger."
-
 msgid "A script is running..."
 msgstr "Ett skript kjører..."
 
-msgid "Save Plugin Configuration"
-msgstr "Lagre Konfigurasjon for Programvaretillegg"
-
-msgid "Upload Plugin"
-msgstr "Opplastningsprogramvaretillegg"
+msgid "Sideload Plugin"
+msgstr ""
 
 msgid "Return to Library"
 msgstr ""
@@ -1006,11 +984,59 @@ msgstr ""
 msgid "Trigger Script"
 msgstr "Kjør Skript"
 
-msgid "Run Automatically"
-msgstr "Kjør Automatisk"
-
 msgid "Plugin Settings"
 msgstr "Programvaretillegginstillinger"
+
+msgid "Metadata"
+msgstr ""
+
+msgid "Logins & Downloaders"
+msgstr ""
+
+msgid "Downloader Plugins allow you to fetch Archives from remote sources and add them to your Library."
+msgstr ""
+
+msgid "Most downloaders will rely on a secondary Login Plugin to authenticate with the source. Make sure you configure both!"
+msgstr ""
+
+msgid "Script Plugins allow you to extend LANraragi's functionality with functions you can call here or through the API."
+msgstr ""
+
+msgid "Metadata Plugins allow you to add tags/descriptions to your Archives by querying external sources."
+msgstr ""
+
+msgid "Automatic Plugins"
+msgstr ""
+
+msgid "The Plugins in this section will be automatically used on new/downloaded Archives."
+msgstr ""
+
+msgid "Drag Plugins using their handles to set the order in which they run. (The Plugin at the top is executed first)"
+msgstr ""
+
+msgid "If you've allowed Plugins to change Archive titles, the last Plugin in the run order will determine the final title."
+msgstr ""
+
+msgid "Manual Plugins"
+msgstr ""
+
+msgid "The Plugins in this section can be used when editing metadata manually or via the API."
+msgstr ""
+
+msgid "Drag plugins from this column into Automatic Plugins to run them automatically."
+msgstr ""
+
+msgid "Install/Remove Plugins"
+msgstr ""
+
+msgid "Drag to reorder"
+msgstr ""
+
+msgid "Done"
+msgstr ""
+
+msgid "Enter a value..."
+msgstr ""
 
 # ------End of Plugins.html.tt2------
 # ------Start of Reader.html.tt2------

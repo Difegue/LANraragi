@@ -839,20 +839,12 @@ msgstr ""
 
 # ------End of Logs.html.tt2------
 # ------Start of Plugins.html.tt2------
+
 msgid "Plugin Configuration"
 msgstr "外掛設定"
 
-msgid "Enable/Disable Auto-Plugin on metadata plugins by checking the toggles."
-msgstr "透過切換開關啟用/停用中繼資料外掛的自動執行功能。"
-
-msgid "Plugins will be automatically used on new archives if they're toggled here."
-msgstr "在此啟用的外掛，將自動套用至新加入的檔案。"
-
 msgid "If they have configuration variables, you can set them here as well."
 msgstr "若外掛有可設定的參數，也可在此進行設定。"
-
-msgid "You can also trigger Scripts here. Triggering a script will save your Plugin settings beforehand."
-msgstr "您也可以在此觸發腳本。觸發腳本時會先儲存目前的外掛設定。"
 
 msgid "Login Plugins"
 msgstr "登入外掛"
@@ -869,17 +861,11 @@ msgstr "中繼資料外掛"
 msgid "Allow Plugins to replace archive titles:"
 msgstr "允許外掛取代檔案標題："
 
-msgid "If enabled, metadata plugins will be able to change the title of your archives alongside adding tags to them."
-msgstr "若啟用，中繼資料外掛除了添加標籤，也可修改檔案的標題。"
-
 msgid "A script is running..."
 msgstr "腳本執行中..."
 
-msgid "Save Plugin Configuration"
-msgstr "儲存外掛設定"
-
-msgid "Upload Plugin"
-msgstr "上傳外掛"
+msgid "Sideload Plugin"
+msgstr ""
 
 msgid "Return to Library"
 msgstr ""
@@ -892,6 +878,57 @@ msgstr "此外掛依賴於登入外掛"
 
 msgid "Trigger Script"
 msgstr "觸發腳本"
+
+msgid "Metadata"
+msgstr ""
+
+msgid "Logins & Downloaders"
+msgstr ""
+
+msgid "Downloader Plugins allow you to fetch Archives from remote sources and add them to your Library."
+msgstr ""
+
+msgid "Most downloaders will rely on a secondary Login Plugin to authenticate with the source. Make sure you configure both!"
+msgstr ""
+
+msgid "Script Plugins allow you to extend LANraragi's functionality with functions you can call here or through the API."
+msgstr ""
+
+msgid "Metadata Plugins allow you to add tags/descriptions to your Archives by querying external sources."
+msgstr ""
+
+msgid "Automatic Plugins"
+msgstr ""
+
+msgid "The Plugins in this section will be automatically used on new/downloaded Archives."
+msgstr ""
+
+msgid "Drag Plugins using their handles to set the order in which they run. (The Plugin at the top is executed first)"
+msgstr ""
+
+msgid "If you've allowed Plugins to change Archive titles, the last Plugin in the run order will determine the final title."
+msgstr ""
+
+msgid "Manual Plugins"
+msgstr ""
+
+msgid "The Plugins in this section can be used when editing metadata manually or via the API."
+msgstr ""
+
+msgid "Drag plugins from this column into Automatic Plugins to run them automatically."
+msgstr ""
+
+msgid "Install/Remove Plugins"
+msgstr ""
+
+msgid "Drag to reorder"
+msgstr ""
+
+msgid "Done"
+msgstr ""
+
+msgid "Enter a value..."
+msgstr ""
 
 # ------End of Plugins.html.tt2------
 # ------Start of Reader.html.tt2------
@@ -1705,9 +1742,6 @@ msgstr "正在搜尋重複檔案..."
 # ------End of Duplicates.html.tt2------
 msgid "Plugin Settings"
 msgstr "外掛設定"
-
-msgid "Run Automatically"
-msgstr "自動運行"
 
 msgid "No duplicates found!"
 msgstr "沒有找到重複項目!"

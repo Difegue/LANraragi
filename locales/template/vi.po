@@ -935,24 +935,12 @@ msgstr ""
 
 # ------End of Logs.html.tt2------
 # ------Start of Plugins.html.tt2------
+
 msgid "Plugin Configuration"
 msgstr "Cấu hình Plugin"
 
-msgid "Enable/Disable Auto-Plugin on metadata plugins by checking the toggles."
-msgstr ""
-"Bật/Tắt Plugin tự động cho các plugin metadata bằng cách bật/tắt công tắc."
-
-msgid "Plugins will be automatically used on new archives if they're toggled here."
-msgstr ""
-"Các plugin sẽ được tự động sử dụng cho truyện mới nếu chúng được bật ở đây."
-
 msgid "If they have configuration variables, you can set them here as well."
 msgstr "Nếu có các biến cấu hình, bạn có thể thiết lập chúng tại đây."
-
-msgid "You can also trigger Scripts here. Triggering a script will save your Plugin settings beforehand."
-msgstr ""
-"Bạn cũng có thể chạy Script ở đây. Khi chạy script, cài đặt plugin của bạn "
-"sẽ được lưu lại trước."
 
 msgid "Login Plugins"
 msgstr "Plugin đăng nhập"
@@ -969,19 +957,11 @@ msgstr "Plugin Metadata"
 msgid "Allow Plugins to replace archive titles:"
 msgstr "Cho phép plugin thay đổi tiêu đề truyện:"
 
-msgid "If enabled, metadata plugins will be able to change the title of your archives alongside adding tags to them."
-msgstr ""
-"Nếu bật, các plugin metadata sẽ có thể thay đổi tiêu đề của truyện và thêm "
-"thẻ vào chúng."
-
 msgid "A script is running..."
 msgstr "Script đang chạy..."
 
-msgid "Save Plugin Configuration"
-msgstr "Lưu cấu hình plugin"
-
-msgid "Upload Plugin"
-msgstr "Tải lên Plugin"
+msgid "Sideload Plugin"
+msgstr ""
 
 msgid "Return to Library"
 msgstr ""
@@ -994,6 +974,57 @@ msgstr "Plugin này phụ thuộc vào plugin đăng nhập"
 
 msgid "Trigger Script"
 msgstr "Kích hoạt script"
+
+msgid "Metadata"
+msgstr ""
+
+msgid "Logins & Downloaders"
+msgstr ""
+
+msgid "Downloader Plugins allow you to fetch Archives from remote sources and add them to your Library."
+msgstr ""
+
+msgid "Most downloaders will rely on a secondary Login Plugin to authenticate with the source. Make sure you configure both!"
+msgstr ""
+
+msgid "Script Plugins allow you to extend LANraragi's functionality with functions you can call here or through the API."
+msgstr ""
+
+msgid "Metadata Plugins allow you to add tags/descriptions to your Archives by querying external sources."
+msgstr ""
+
+msgid "Automatic Plugins"
+msgstr ""
+
+msgid "The Plugins in this section will be automatically used on new/downloaded Archives."
+msgstr ""
+
+msgid "Drag Plugins using their handles to set the order in which they run. (The Plugin at the top is executed first)"
+msgstr ""
+
+msgid "If you've allowed Plugins to change Archive titles, the last Plugin in the run order will determine the final title."
+msgstr ""
+
+msgid "Manual Plugins"
+msgstr ""
+
+msgid "The Plugins in this section can be used when editing metadata manually or via the API."
+msgstr ""
+
+msgid "Drag plugins from this column into Automatic Plugins to run them automatically."
+msgstr ""
+
+msgid "Install/Remove Plugins"
+msgstr ""
+
+msgid "Drag to reorder"
+msgstr ""
+
+msgid "Done"
+msgstr ""
+
+msgid "Enter a value..."
+msgstr ""
 
 # ------End of Plugins.html.tt2------
 # ------Start of Reader.html.tt2------
@@ -1849,9 +1880,6 @@ msgstr "Đang tìm truyện trùng..."
 # ------End of Duplicates.html.tt2------
 msgid "Plugin Settings"
 msgstr "Cài đặt Plugin"
-
-msgid "Run Automatically"
-msgstr "Chạy tự động"
 
 msgid "No duplicates found!"
 msgstr "Không tìm thấy bản sao nào!"

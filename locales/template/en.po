@@ -952,17 +952,8 @@ msgstr "Return to Library"
 msgid "Plugin Configuration"
 msgstr "Plugin Configuration"
 
-msgid "Enable/Disable Auto-Plugin on metadata plugins by checking the toggles."
-msgstr "Enable/Disable Auto-Plugin on metadata plugins by checking the toggles."
-
-msgid "Plugins will be automatically used on new archives if they're toggled here."
-msgstr "Plugins will be automatically used on new archives if they're toggled here."
-
 msgid "If they have configuration variables, you can set them here as well."
 msgstr "If they have configuration variables, you can set them here as well."
-
-msgid "You can also trigger Scripts here. Triggering a script will save your Plugin settings beforehand."
-msgstr "You can also trigger Scripts here. Triggering a script will save your Plugin settings beforehand."
 
 msgid "Login Plugins"
 msgstr "Login Plugins"
@@ -979,17 +970,11 @@ msgstr "Metadata Plugins"
 msgid "Allow Plugins to replace archive titles:"
 msgstr "Allow Plugins to replace archive titles:"
 
-msgid "If enabled, metadata plugins will be able to change the title of your archives alongside adding tags to them."
-msgstr "If enabled, metadata plugins will be able to change the title of your archives alongside adding tags to them."
-
 msgid "A script is running..."
 msgstr "A script is running..."
 
-msgid "Save Plugin Configuration"
-msgstr "Save Plugin Configuration"
-
-msgid "Upload Plugin"
-msgstr "Upload Plugin"
+msgid "Sideload Plugin"
+msgstr "Sideload Plugin"
 
 msgid "Return to Library"
 msgstr "Return to Library"
@@ -1003,11 +988,59 @@ msgstr "This plugin depends on the login plugin"
 msgid "Trigger Script"
 msgstr "Trigger Script"
 
-msgid "Run Automatically"
-msgstr "Run Automatically" 
-
 msgid "Plugin Settings"
 msgstr "Plugin Settings"
+
+msgid "Metadata"
+msgstr "Metadata"
+
+msgid "Logins & Downloaders"
+msgstr "Logins & Downloaders"
+
+msgid "Downloader Plugins allow you to fetch Archives from remote sources and add them to your Library."
+msgstr "Downloader Plugins allow you to fetch Archives from remote sources and add them to your Library."
+
+msgid "Most downloaders will rely on a secondary Login Plugin to authenticate with the source. Make sure you configure both!"
+msgstr "Most downloaders will rely on a secondary Login Plugin to authenticate with the source. Make sure you configure both!"
+
+msgid "Script Plugins allow you to extend LANraragi's functionality with functions you can call here or through the API."
+msgstr "Script Plugins allow you to extend LANraragi's functionality with functions you can call here or through the API."
+
+msgid "Metadata Plugins allow you to add tags/descriptions to your Archives by querying external sources."
+msgstr "Metadata Plugins allow you to add tags/descriptions to your Archives by querying external sources."
+
+msgid "Automatic Plugins"
+msgstr "Automatic Plugins"
+
+msgid "The Plugins in this section will be automatically used on new/downloaded Archives."
+msgstr "The Plugins in this section will be automatically used on new/downloaded Archives."
+
+msgid "Drag Plugins using their handles to set the order in which they run. (The Plugin at the top is executed first)"
+msgstr "Drag Plugins using their handles to set the order in which they run. (The Plugin at the top is executed first)"
+
+msgid "If you've allowed Plugins to change Archive titles, the last Plugin in the run order will determine the final title."
+msgstr "If you've allowed Plugins to change Archive titles, the last Plugin in the run order will determine the final title."
+
+msgid "Manual Plugins"
+msgstr "Manual Plugins"
+
+msgid "The Plugins in this section can be used when editing metadata manually or via the API."
+msgstr "The Plugins in this section can be used when editing metadata manually or via the API."
+
+msgid "Drag plugins from this column into Automatic Plugins to run them automatically."
+msgstr "Drag plugins from this column into Automatic Plugins to run them automatically."
+
+msgid "Install/Remove Plugins"
+msgstr "Install/Remove Plugins"
+
+msgid "Drag to reorder"
+msgstr "Drag to reorder"
+
+msgid "Done"
+msgstr "Done"
+
+msgid "Enter a value..."
+msgstr "Enter a value..."
 
 # ------End of Plugins.html.tt2------
 

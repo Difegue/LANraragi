@@ -876,22 +876,12 @@ msgstr ""
 
 # ------End of Logs.html.tt2------
 # ------Start of Plugins.html.tt2------
+
 msgid "Plugin Configuration"
 msgstr "플러그인 설정"
 
-msgid "Enable/Disable Auto-Plugin on metadata plugins by checking the toggles."
-msgstr "토글을 체크하여 메타데이터 플러그인에 대한 자동 플러그인 활성화/비활성화 "
-"가능합니다."
-
-msgid "Plugins will be automatically used on new archives if they're toggled here."
-msgstr "플러그인이 여기에서 활성화되면 새 아카이브에 자동으로 사용됩니다."
-
 msgid "If they have configuration variables, you can set them here as well."
 msgstr "구성 변수가 있는 경우 여기에서도 설정할 수 있습니다."
-
-msgid "You can also trigger Scripts here. Triggering a script will save your Plugin settings beforehand."
-msgstr "여기서도 스크립트를 트리거할 수 있습니다. 스크립트를 트리거하면 플러그인 "
-"설정을 저장합니다."
 
 msgid "Login Plugins"
 msgstr "로그인 플러그인"
@@ -908,18 +898,11 @@ msgstr "메타데이터 플러그인"
 msgid "Allow Plugins to replace archive titles:"
 msgstr "플러그인이 아카이브 제목을 대체할 수 있도록 허용:"
 
-msgid "If enabled, metadata plugins will be able to change the title of your archives alongside adding tags to them."
-msgstr "활성화되면 메타데이터 플러그인이 아카이브 제목을 변경하고 태그를 추가할 수 "
-"있습니다."
-
 msgid "A script is running..."
 msgstr "스크립트가 실행 중입니다..."
 
-msgid "Save Plugin Configuration"
-msgstr "플러그인 설정 저장"
-
-msgid "Upload Plugin"
-msgstr "플러그인 업로드"
+msgid "Sideload Plugin"
+msgstr ""
 
 msgid "Return to Library"
 msgstr ""
@@ -933,11 +916,59 @@ msgstr "이 플러그인은 로그인 플러그인에 의존합니다"
 msgid "Trigger Script"
 msgstr "스크립트 트리거"
 
-msgid "Run Automatically"
-msgstr "자동 실행"
-
 msgid "Plugin Settings"
 msgstr "플러그인 설정"
+
+msgid "Metadata"
+msgstr ""
+
+msgid "Logins & Downloaders"
+msgstr ""
+
+msgid "Downloader Plugins allow you to fetch Archives from remote sources and add them to your Library."
+msgstr ""
+
+msgid "Most downloaders will rely on a secondary Login Plugin to authenticate with the source. Make sure you configure both!"
+msgstr ""
+
+msgid "Script Plugins allow you to extend LANraragi's functionality with functions you can call here or through the API."
+msgstr ""
+
+msgid "Metadata Plugins allow you to add tags/descriptions to your Archives by querying external sources."
+msgstr ""
+
+msgid "Automatic Plugins"
+msgstr ""
+
+msgid "The Plugins in this section will be automatically used on new/downloaded Archives."
+msgstr ""
+
+msgid "Drag Plugins using their handles to set the order in which they run. (The Plugin at the top is executed first)"
+msgstr ""
+
+msgid "If you've allowed Plugins to change Archive titles, the last Plugin in the run order will determine the final title."
+msgstr ""
+
+msgid "Manual Plugins"
+msgstr ""
+
+msgid "The Plugins in this section can be used when editing metadata manually or via the API."
+msgstr ""
+
+msgid "Drag plugins from this column into Automatic Plugins to run them automatically."
+msgstr ""
+
+msgid "Install/Remove Plugins"
+msgstr ""
+
+msgid "Drag to reorder"
+msgstr ""
+
+msgid "Done"
+msgstr ""
+
+msgid "Enter a value..."
+msgstr ""
 
 # ------End of Plugins.html.tt2------
 # ------Start of Reader.html.tt2------

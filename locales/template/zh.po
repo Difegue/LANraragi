@@ -833,20 +833,12 @@ msgstr "返回库"
 
 # ------End of Logs.html.tt2------
 # ------Start of Plugins.html.tt2------
+
 msgid "Plugin Configuration"
 msgstr "插件配置"
 
-msgid "Enable/Disable Auto-Plugin on metadata plugins by checking the toggles."
-msgstr "通过勾选开关启用/禁用元数据插件的自动执行插件。"
-
-msgid "Plugins will be automatically used on new archives if they're toggled here."
-msgstr "如果在此处切换，插件将自动用于新档案。"
-
 msgid "If they have configuration variables, you can set them here as well."
 msgstr "如果它们有配置变量，您也可以在这里设置它们。"
-
-msgid "You can also trigger Scripts here. Triggering a script will save your Plugin settings beforehand."
-msgstr "您也可以在这里触发脚本。触发脚本将预先保存您的插件设置。"
 
 msgid "Login Plugins"
 msgstr "登录插件"
@@ -863,20 +855,65 @@ msgstr "元数据插件"
 msgid "Allow Plugins to replace archive titles:"
 msgstr "允许插件替换档案标题："
 
-msgid "If enabled, metadata plugins will be able to change the title of your archives alongside adding tags to them."
-msgstr "如果启用，元数据插件将能够更改档案的标题并为其添加标签。"
-
 msgid "A script is running..."
 msgstr "脚本正在运行..."
 
-msgid "Save Plugin Configuration"
-msgstr "保存插件配置"
-
-msgid "Upload Plugin"
-msgstr "上传插件"
+msgid "Sideload Plugin"
+msgstr ""
 
 msgid "Return to Library"
 msgstr "返回库"
+
+msgid "Metadata"
+msgstr ""
+
+msgid "Logins & Downloaders"
+msgstr ""
+
+msgid "Downloader Plugins allow you to fetch Archives from remote sources and add them to your Library."
+msgstr ""
+
+msgid "Most downloaders will rely on a secondary Login Plugin to authenticate with the source. Make sure you configure both!"
+msgstr ""
+
+msgid "Script Plugins allow you to extend LANraragi's functionality with functions you can call here or through the API."
+msgstr ""
+
+msgid "Metadata Plugins allow you to add tags/descriptions to your Archives by querying external sources."
+msgstr ""
+
+msgid "Automatic Plugins"
+msgstr ""
+
+msgid "The Plugins in this section will be automatically used on new/downloaded Archives."
+msgstr ""
+
+msgid "Drag Plugins using their handles to set the order in which they run. (The Plugin at the top is executed first)"
+msgstr ""
+
+msgid "If you've allowed Plugins to change Archive titles, the last Plugin in the run order will determine the final title."
+msgstr ""
+
+msgid "Manual Plugins"
+msgstr ""
+
+msgid "The Plugins in this section can be used when editing metadata manually or via the API."
+msgstr ""
+
+msgid "Drag plugins from this column into Automatic Plugins to run them automatically."
+msgstr ""
+
+msgid "Install/Remove Plugins"
+msgstr ""
+
+msgid "Drag to reorder"
+msgstr ""
+
+msgid "Done"
+msgstr ""
+
+msgid "Enter a value..."
+msgstr ""
 
 # ------End of Plugins.html.tt2------
 # ------Start of Reader.html.tt2------
@@ -1706,9 +1743,6 @@ msgstr "新建动态分类"
 
 msgid "Plugin Settings"
 msgstr "插件设置"
-
-msgid "Run Automatically"
-msgstr "自动运行"
 
 msgid "Clear Cache"
 msgstr "清除缓存"

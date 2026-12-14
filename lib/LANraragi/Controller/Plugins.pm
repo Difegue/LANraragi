@@ -10,13 +10,14 @@ use Mojo::JSON qw(encode_json);
 use Cwd;
 
 use LANraragi::Utils::Generic qw(generate_themes_header);
-use LANraragi::Utils::Plugins qw(get_plugins get_plugin_parameters is_plugin_enabled);
+use LANraragi::Utils::Plugins qw(get_plugins get_plugin_parameters get_enabled_plugins);
 use LANraragi::Utils::Logging qw(get_logger);
 
 # This action will render a template
 sub index {
 
-    my $self = shift;
+    my $self   = shift;
+    my $logger = get_logger( "Plugin Config", "lanraragi" );
 
     # Build plugin lists, array of hashes
     my @metaplugins     = get_plugins("metadata");
@@ -24,17 +25,30 @@ sub index {
     my @scriptplugins   = get_plugins("script");
     my @downloadplugins = get_plugins("download");
 
+    my $metadata           = craft_plugin_array(@metaplugins);
+    my $automatic_metadata = craft_plugin_array( get_enabled_plugins() );
+
+    # Remove the auto plugins from the metadata array
+    my @manual_metadata = grep {
+        my $ns = $_->{namespace};
+        !grep { $_->{namespace} eq $ns } @{$automatic_metadata}
+    } @{$metadata};
+
+    $logger->debug( "Automatic metadata plugins: " . join( ", ", map { $_->{namespace} } @{$automatic_metadata} ) );
+    $logger->debug( "Manual metadata plugins: " . join( ", ", map { $_->{namespace} } @manual_metadata ) );
+
     $self->render(
-        template      => "plugins",
-        title         => $self->LRR_CONF->get_htmltitle,
-        descstr       => $self->LRR_DESC,
-        replacetitles => $self->LRR_CONF->can_replacetitles,
-        metadata      => craft_plugin_array(@metaplugins),
-        downloaders   => craft_plugin_array(@downloadplugins),
-        logins        => craft_plugin_array(@loginplugins),
-        scripts       => craft_plugin_array(@scriptplugins),
-        csshead       => generate_themes_header($self),
-        version       => $self->LRR_VERSION
+        template           => "plugins",
+        title              => $self->LRR_CONF->get_htmltitle,
+        descstr            => $self->LRR_DESC,
+        replacetitles      => $self->LRR_CONF->can_replacetitles,
+        automatic_metadata => $automatic_metadata,
+        manual_metadata    => \@manual_metadata,
+        downloaders        => craft_plugin_array(@downloadplugins),
+        logins             => craft_plugin_array(@loginplugins),
+        scripts            => craft_plugin_array(@scriptplugins),
+        csshead            => generate_themes_header($self),
+        version            => $self->LRR_VERSION
     );
 
 }
@@ -45,12 +59,6 @@ sub craft_plugin_array {
     foreach my $pluginfo (@_) {
         my $namespace  = $pluginfo->{namespace};
         my %paramsconf = get_plugin_parameters($namespace);
-
-        if ( $pluginfo->{type} ne "login" ) {
-
-            # Add whether the plugin is enabled to the hash directly
-            $pluginfo->{enabled} = is_plugin_enabled($namespace);
-        }
 
         # Add redis values to the members of the parameters array
         my @paramhashes = ();
@@ -88,6 +96,8 @@ sub save_config {
     my $redis    = $self->LRR_CONF->get_redis_config;
     my %response = ( operation => 'plugins', success => 1, message => '' );
 
+    my $logger = get_logger( "Plugin Config", "lanraragi" );
+
     # Update settings for every plugin.
     my @plugins = get_plugins("all");
 
@@ -101,23 +111,28 @@ sub save_config {
         my $replacetitles = ( scalar $self->req->param('replacetitles') ? '1' : '0' );
         $redis->hset( "LRR_CONFIG", "replacetitles", $replacetitles );
 
+        my @requested_order = @{ $self->req->every_param('plugin_order') // [] };
+        $logger->debug( "Requested plugin order: " . join( ", ", @requested_order ) );
+        $redis->hset( "LRR_CONFIG", "pluginorder", encode_json( \@requested_order ) );
+
         # Save each plugin's settings
         foreach my $pluginfo (@plugins) {
             my $namespace = $pluginfo->{namespace};
             my $namerds   = "LRR_PLUGIN_" . uc($namespace);
 
             # Get whether the plugin is enabled for auto-plugin or not
-            my $enabled = ( scalar $self->req->param($namespace) ? '1' : '0' );
+            my $enabled = grep( /^$namespace$/, @requested_order ) ? '1' : '0';
+            $logger->debug("Plugin $namespace enabled status: $enabled");
 
             if ( ref( $pluginfo->{parameters} ) eq 'ARRAY' ) {
 
-                #Get expected number of custom arguments from the plugin itself
+                # Get expected number of custom arguments from the plugin itself
                 my $argcount = scalar @{ $pluginfo->{parameters} };
 
                 my @customargs = ();
 
-                #Loop through the namespaced request parameters
-                #Start at 1 because that's where TT2's loop.count starts
+                # Loop through the namespaced request parameters
+                # Start at 1 because that's where TT2's loop.count starts
                 for ( my $i = 1; $i <= $argcount; $i++ ) {
                     my $param = $namespace . "_CFG_" . $i;
 
@@ -156,7 +171,6 @@ sub save_config {
                 }
 
                 $redis->hset( $namerds, "enabled", $enabled );
-
             }
 
         }

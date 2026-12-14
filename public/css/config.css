@@ -1,10 +1,10 @@
 /*** custom checkboxes ***/
 input[type='checkbox'] {
-    -webkit-appearance:none;
-    -moz-appearance:none;
-    appearance:none;
-    font-size:20px;
-    cursor:pointer;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    font-size: 20px;
+    cursor: pointer;
     margin-left: 0px;
     color: inherit;
 }
@@ -34,17 +34,17 @@ input[type='checkbox']:checked::after {
 }
 
 .config-panel {
-    float:left; 
-    margin-left: 5% !important; 
-    text-align: left; 
-    width:90%;
+    float: left;
+    margin-left: 5% !important;
+    text-align: left;
+    width: 90%;
     margin-bottom: 10px;
 }
 
 .config-btn {
-    display:inline;
-    min-width:96px !important;
-    height:28px !important;
+    display: inline;
+    min-width: 96px !important;
+    height: 28px !important;
 }
 
 /* lrr.css override */
@@ -54,4 +54,114 @@ input[type='checkbox']:checked::after {
     vertical-align: middle;
     text-align: left;
     padding-bottom: 10px;
+}
+
+.plugin-list {
+    text-align: left;
+}
+
+.plugin-columns {
+    align-items: flex-start;
+    display: flex;
+    text-align: left;
+}
+
+.plugin-column {
+    flex: 1 1 50%;
+    min-width: 0;
+}
+
+.plugin-section {
+    width: 100%;
+}
+
+.plugin-section-fullwidth {
+    width: 100%;
+}
+
+.script-plugin-grid {
+    display: grid;
+    gap: 24px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.script-plugin-grid .plugin-item {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 12px;
+    width: 100%;
+}
+
+.metadata-options {
+    margin-bottom: 14px;
+    text-align: center;
+}
+
+.plugin-item {
+    border-bottom: 1px solid;
+    display: block;
+    margin: 0 auto 20px;
+    padding-bottom: 12px;
+    width: 80%;
+}
+
+#metadata-auto-list .plugin-item,
+#metadata-manual-list .plugin-item {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+#metadata-manual-list .plugin-item {
+    cursor: grab;
+}
+
+#metadata-auto-list .plugin-item-main {
+    min-width: 0;
+    width: calc(100% - 24px);
+}
+
+.plugin-item-main {
+    min-width: 0;
+    width: 100%;
+}
+
+.plugin-icon-btn.stdbtn {
+    height: 28px;
+    min-width: 28px !important;
+    padding: 0 !important;
+    width: 28px;
+}
+
+.plugin-settings-placeholder,
+.plugin-settings-content {
+    display: none;
+}
+
+.plugin-settings-content table {
+    margin: auto;
+    text-align: left;
+}
+
+.plugin-settings-content td {
+    padding: 4px 8px;
+}
+
+@media only screen and (max-width: 1200px) {
+
+    .plugin-tabs,
+    .plugin-columns {
+        flex-direction: column;
+    }
+
+    .plugin-tab {
+        width: 100%;
+    }
+
+    .plugin-column {
+        width: 100%;
+    }
+
+    .script-plugin-grid {
+        grid-template-columns: 1fr;
+    }
 }
