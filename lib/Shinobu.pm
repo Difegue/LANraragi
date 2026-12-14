@@ -367,8 +367,10 @@ sub deleted_file_callback ($name) {
             exec_with_lock_pure(
                 ["archive-write:$filemap_id"],
                 sub {
+                    return unless $redis_arc->exists($filemap_id);
+
                     $logger->info("Removing file reference in the database entry for $filemap_id.");
-                    $redis_arc->hset( $filemap_id, "file", "" ) if $filemap_id;
+                    $redis_arc->hset( $filemap_id, "file", "" );
                 },
                 $redis
             );

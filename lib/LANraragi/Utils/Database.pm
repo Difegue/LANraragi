@@ -239,12 +239,12 @@ sub build_json ( $id, %hash ) {
     my ( $name, $title, $tags, $summary, $file, $isnew, $progress, $pagecount, $lastreadtime, $arcsize, $toc ) =
       @hash{qw(name title tags summary file isnew progress pagecount lastreadtime arcsize toc)};
 
-    $file = create_path($file);
-
     # Return undef if the file doesn't exist.
     # This used to do a filesystem check, but it scales poorly and the Shinobu watcher should normally handle this.
     # (If Shinobu or DB cleanup detects a file disappeared, it blanks out the filepath field, which is what this check relies on)
-    return unless ( defined($file) );
+    return unless ( defined($file) && $file );
+
+    $file = create_path($file);
 
     # Parameters have been obtained, let's decode them.
     ( $_ = LANraragi::Utils::Redis::redis_decode($_) ) for ( $name, $title, $tags, $summary );
