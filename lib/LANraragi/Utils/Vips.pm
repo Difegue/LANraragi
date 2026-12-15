@@ -83,6 +83,9 @@ if ($VIPS_LOADED) {
     $vips_ffi->attach( vips_colourspace => ['VipsImage', 'VipsImage*', 'int'] => ['opaque'] => 'int' );
     $vips_ffi->attach( vips_pngsave => ['VipsImage', 'string'] => ['opaque'] => 'int' );
     $vips_ffi->attach( vips_thumbnail_buffer => ['string', 'size_t', 'VipsImage*', 'int'] => ['string', 'int', 'string', 'int', 'opaque'] => 'int' );
+    $vips_ffi->attach( vips_shrink => ['VipsImage', 'VipsImage*', 'double', 'double'] => ['opaque'] => 'int' );
+    $vips_ffi->attach( vips_extract_band => ['VipsImage', 'VipsImage*', 'int'] => ['opaque'] => 'int' );
+    $vips_ffi->attach( vips_image_write_to_memory => ['VipsImage', 'size_t*'] => 'opaque' );
 } else {
     # Dummy functions if libvips is not loaded
     *vips_init = sub { die "libvips is not loaded. Cannot call vips_init." };
@@ -104,11 +107,13 @@ if ($VIPS_LOADED) {
     *vips_colourspace = sub { die "libvips is not loaded. Cannot call vips_colourspace." };
     *vips_pngsave = sub { die "libvips is not loaded. Cannot call vips_pngsave." };
     *vips_thumbnail_buffer = sub { die "libvips is not loaded. Cannot call vips_thumbnail_buffer." };
+    *vips_shrink = sub { die "libvips is not loaded. Cannot call vips_shrink." };
+    *vips_extract_band = sub { die "libvips is not loaded. Cannot call vips_extract_band." };
+    *vips_image_write_to_memory = sub { die "libvips is not loaded. Cannot call vips_image_write_to_memory." };
 }
 
 # Define VipsInterpretation enum values
-use constant VIPS_INTERPRETATION_GREY16 => 12; # VIPS_INTERPRETATION_GREY16
-use constant VIPS_INTERPRETATION_B_W => 17; # VIPS_INTERPRETATION_B_W
+use constant VIPS_INTERPRETATION_B_W => 1; # VIPS_INTERPRETATION_B_W
 use constant VIPS_SIZE_FORCE => 3; # VIPS_SIZE_FORCE
 use constant VIPS_ALIGN_CENTRE => 0; # VIPS_ALIGN_CENTRE
 use constant VIPS_INTERESTING_CENTRE => 1;
@@ -230,9 +235,10 @@ sub crop ($image, $left, $top, $width, $height) {
     return $out;
 }
 
+# Convert to 8-bit grayscale, whatever the input's bit depth. Keeps the alpha channel if there is one.
 sub grayscale ($image) {
     my $out;
-    my $ret = vips_colourspace($image, \$out, VIPS_INTERPRETATION_GREY16, undef);
+    my $ret = vips_colourspace($image, \$out, VIPS_INTERPRETATION_B_W, undef);
     die "Error converting to grayscale: ".fetch_and_clear_error() if ($ret != 0);
     return $out;
 }
@@ -263,6 +269,31 @@ sub write_to_buffer ($image, $format, $quality) {
     } else {
         die "Error writing to buffer: ".fetch_and_clear_error();
     }
+}
+
+# Shrink by whole factors: each output pixel is the average of a $xfactor x $yfactor block
+sub shrink ($image, $xfactor, $yfactor) {
+    my $out;
+    my $ret = vips_shrink($image, \$out, $xfactor, $yfactor, undef);
+    die "Error shrinking image: ".fetch_and_clear_error() if ($ret != 0);
+    return $out;
+}
+
+sub extract_band ($image, $band) {
+    my $out;
+    my $ret = vips_extract_band($image, \$out, $band, undef);
+    die "Error extracting band: ".fetch_and_clear_error() if ($ret != 0);
+    return $out;
+}
+
+# The image's raw pixel values, row by row
+sub write_to_memory ($image) {
+    my $size;
+    my $mem = vips_image_write_to_memory($image, \$size);
+    die "Error writing image to memory: ".fetch_and_clear_error() if !$mem;
+    my $data = buffer_to_scalar($mem, $size);
+    g_free($mem);
+    return $data;
 }
 
 sub unref_image ($image) {
