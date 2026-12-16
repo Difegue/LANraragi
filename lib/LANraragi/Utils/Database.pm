@@ -31,7 +31,7 @@ use Exporter 'import';
 our @EXPORT_OK = qw(
   invalidate_cache compute_id change_archive_id set_tags set_title set_summary set_isnew get_computed_tagrules save_computed_tagrules get_tankoubons_by_file update_indexes
   get_archive get_archive_json get_archive_json_multi get_tags get_arcsize add_arcsize add_pagecount add_timestamp_tag add_archive_to_redis
-  redis_decode redis_encode
+  redis_decode redis_encode check_tank_existence
 );
 
 # Creates a DB entry for a file path with the given ID.
@@ -669,6 +669,15 @@ sub add_arcsize ( $redis, $id ) {
 
 sub get_arcsize ( $redis, $id ) {
     return $redis->hget( $id, "arcsize" );
+}
+
+sub check_tank_existence ( $tank_id ) {
+    my $redis  = LANraragi::Model::Config->get_redis;
+
+    unless ( length($tank_id) == 15 && $redis->exists($tank_id) ) {
+        return 0;
+    }
+    return 1;
 }
 
 # DEPRECATED - Please use LANraragi::Utils::Redis::redis_encode instead, this function will be removed at some point
