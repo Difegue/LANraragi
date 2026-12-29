@@ -79,7 +79,7 @@ Plugins.metadataOrderChanged = function (event) {
     const automatic = event.to.id === "metadata-auto-list";
     const $row = $(event.item);
 
-    // Toggle the enabled/order input 
+    // Toggle the enabled/order input
     $row.find(".plugin-order-input").prop("disabled", !automatic);
 
     // Only save if the plugin was moved between lists or if it was reordered in the auto list
