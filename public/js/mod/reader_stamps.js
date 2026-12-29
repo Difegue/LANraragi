@@ -6,7 +6,6 @@ import * as LRR from "./common.js";
 import I18N from "i18n";
 
 import { state, getArchiveForPage, inFullscreen } from "./reader_common.js";
-import { checkStampedPages } from "./reader_archive_overlay.js";
 import { effect, signal } from "@preact/signals";
 
 const pendingStampPage = signal(/** @type {number|null} */ null);
@@ -75,15 +74,15 @@ export function initializeStamps() {
             state.markerMode = false;
             if (result.isConfirmed && result.value.trim() !== "") {
                 const { arcId, localPage } = getArchiveForPage(page);
-                Server.callAPI(`/api/archives/${arcId}/stamps/${localPage}?position=${markerData.x},${markerData.y}&content=${result.value}`,
+                return Server.callAPI(`/api/archives/${arcId}/stamps/${localPage}?position=${markerData.x},${markerData.y}&content=${result.value}`,
                     "PUT", "Stamp added!", I18N.StampError,
                     (data) => {
                         markerData.id = data["stamp_id"];
                         markerData.name = result.value;
 
-                        state.markers.push(markerData);
+                        state.addMarker(markerData);
                         renderMarkers();
-                        checkStampedPages();
+                        return checkStampedPages();
                     }
                 );
             } else {
@@ -122,6 +121,8 @@ export function initializeStamps() {
     });
     stampResizeObserver.observe(document.getElementById("img"));
     stampResizeObserver.observe(document.getElementById("img_doublepage"));
+
+    checkStampedPages();
 }
 
 /** Process inputs
@@ -252,8 +253,7 @@ function createMarkerElement(markerData, index) {
 
         Server.callAPI(`/api/stamps/${markerData.id}?position=${xPercent},${yPercent}`, "PUT", "Stamp updated!", I18N.StampError,
             () => {
-                state.markers[i].x = xPercent;
-                state.markers[i].y = yPercent;
+                state.setMarkerPosition(i, xPercent, yPercent);
 
                 state.pageNaviState = true;
                 renderMarkers();
@@ -272,7 +272,7 @@ export function renderMarkers() {
     if (!state.markersVisible.value) return;
 
     // Draw markers
-    state.markers.forEach((markerData, index) => {
+    state.markers.value.forEach((markerData, index) => {
         createMarkerElement(markerData, index);
     });
 }
@@ -284,7 +284,7 @@ export function clearMarkers() {
 
 function loadStamps(currentPage) {
     if (state.infiniteScroll.value) return;
-    state.markers = [];
+    state.markers.value = [];
     const { arcId: id1, localPage: p1 } = getArchiveForPage(currentPage);
     // Call for the first page
     Server.callAPI(`/api/archives/${id1}/stamps/${p1}`, "GET", null, I18N.ServerInfoError,
@@ -298,7 +298,7 @@ function loadStamps(currentPage) {
                 markerData.name = data.result[i].content;
                 markerData.id = data.result[i].id;
                 markerData.left = true;
-                state.markers.push(markerData);
+                state.addMarker(markerData);
             }
 
             if (state.doublePageMode.value && currentPage > 0
@@ -317,7 +317,7 @@ function loadStamps(currentPage) {
                             markerData.name = data.result[i].content;
                             markerData.id = data.result[i].id;
                             markerData.left = false;
-                            state.markers.push(markerData);
+                            state.addMarker(markerData);
                         }
 
                         // Render markers
@@ -338,7 +338,7 @@ function handleMarkerContextMenu(option, index) {
 
     switch (option) {
         case "editmarker": {
-            let emarker = state.markers[i];
+            let emarker = state.markers.value[i];
             let inputValue = emarker.name;
 
             LRR.showPopUp({
@@ -355,7 +355,7 @@ function handleMarkerContextMenu(option, index) {
                 if (result.isConfirmed && result.value.trim() !== "") {
                     Server.callAPI(`/api/stamps/${emarker.id}?content=${result.value}`, "PUT", "Stamp updated!", I18N.StampError,
                         () => {
-                            state.markers[i].name = result.value;
+                            state.setMarkerName(i, result.value);
 
                             state.pageNaviState = true;
                             renderMarkers();
@@ -368,12 +368,12 @@ function handleMarkerContextMenu(option, index) {
             break;
         }
         case "deletemarker": {
-            let dmarker = state.markers[i];
+            let dmarker = state.markers.value[i];
             Server.callAPI(`/api/stamps/${dmarker.id}`, "DELETE", "Stamp deleted!", I18N.StampError,
                 () => {
-                    state.markers.splice(i, 1);
+                    state.removeMarker(i);
                     renderMarkers();
-                    if (state.markers.length == 0) {
+                    if (state.markers.value.length === 0) {
                         checkStampedPages();
                     }
                 }
@@ -388,13 +388,19 @@ function handleMarkerContextMenu(option, index) {
 let lastStampPage = null;
 let lastStampDoublePage = null;
 
+let stampedPagesArchive = null;
+
 export function updateStamps(page) {
+    if (getArchiveForPage(page).arcId !== stampedPagesArchive) {
+        checkStampedPages();
+    }
+
     if (!state.infiniteScroll.value) {
         if (page !== lastStampPage || state.doublePageMode.value !== lastStampDoublePage) {
             // Page changed or double-page mode toggled: reload stamps
             lastStampPage = page;
             lastStampDoublePage = state.doublePageMode.value;
-            state.markers = [];
+            state.markers.value = [];
             clearMarkers();
             pendingStampPage.value = page;
         } else {
@@ -406,6 +412,25 @@ export function updateStamps(page) {
             }
         }
     }
+}
+
+export function checkStampedPages() {
+    const { arcId } = getArchiveForPage(state.currentPage.value + 1);
+
+    if (state.isTank && arcId === state.id) {
+        return Promise.resolve();
+    }
+
+    stampedPagesArchive = arcId;
+    return Server.callAPI(`/api/archives/${arcId}/stamps/`, "GET", null, I18N.ServerInfoError,
+        (data) => {
+            if (stampedPagesArchive !== arcId) {
+                return;
+            }
+
+            state.stampedPages.value = data.result.sort().map(x => parseInt(x, 10));
+        }
+    );
 }
 
 function initContextMenu() {
