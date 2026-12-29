@@ -19,14 +19,14 @@ sub plugin_info {
         namespace   => "ehdl",
         login_from  => "ehlogin",
         author      => "Difegue",
-        version     => "1.2",
+        version     => "1.3",
         description =>
           "Downloads the given e*hentai URL and adds it to LANraragi. This uses GP to call the archiver, so make sure you have enough!",
         parameters  => {
             'forceresampled' => {type => "bool", desc => "Force resampled archive download", default_value => "0"}
         },
         # Downloader-specific metadata
-        url_regex => "https?:\/\/e(-|x)hentai.org\/g\/.*\/.*"
+        url_regex => "https?:\/\/e(-|x)hentai.org\/(g|mpv)\/.*\/.*"
     );
 
 }
@@ -46,7 +46,7 @@ sub provide_url {
     my $domain  = ( $url =~ /.*exhentai\.org/gi ) ? 'https://exhentai.org' : 'https://e-hentai.org';
 
     $logger->debug($url);
-    if ( $url =~ /.*\/g\/([0-9]*)\/([0-z]*)\/*.*/ ) {
+    if ( $url =~ /.*\/(?:g|mpv)\/([0-9]*)\/([0-z]*)\/*.*/ ) {
         $gID    = $1;
         $gToken = $2;
     } else {
