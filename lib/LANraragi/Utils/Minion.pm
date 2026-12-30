@@ -7,7 +7,6 @@ use Encode;
 use File::Copy qw(copy);
 use File::Path qw(make_path);
 use File::Temp qw(tempdir);
-use Mojo::JSON qw(encode_json);
 use Mojo::UserAgent;
 use MCE::Loop;
 use MCE::Shared;
@@ -25,6 +24,7 @@ use LANraragi::Model::Upload;
 use LANraragi::Model::Config;
 use LANraragi::Model::Stats;
 use LANraragi::Model::Backup;
+use LANraragi::Model::Duplicates;
 
 use constant IS_UNIX => ( $Config{osname} ne 'MSWin32' );
 use constant INSTALL_LOCK_TTL => 300;
@@ -279,99 +279,9 @@ sub add_tasks {
 
     $minion->add_task(
         find_duplicates => sub {
-            my ( $job, @args ) = @_;
-            my ($threshold) = @args;
-
-            my $logger = get_logger( "Minion", "minion" );
-            my $redis  = LANraragi::Model::Config->get_redis;
-            my @keys   = $redis->keys('????????????????????????????????????????');
-
-            $logger->info("Starting find duplicate job (threshold = $threshold)");
-
-            # Gather thumbhashes
-            my %thumbhashes;
-            foreach my $id (@keys) {
-                my $thumbhash = $redis->hget( $id, "thumbhash" );
-                $thumbhashes{$id} = $thumbhash if $thumbhash;
-            }
-            $redis->quit();
-
-            # Prepare to track visited nodes
-            my $visited = MCE::Shared->hash;
-            my @ids     = keys %thumbhashes;    # List of IDs to check
-
-            my $sub = sub {
-                my (@keys) = @_;
-
-                my $redis = LANraragi::Model::Config->get_redis_config;
-
-                foreach my $id (@keys) {
-
-                    # Skip if this ID has already been processed in another thread
-                    next if $visited->get($id);
-                    my @stack = ($id);
-                    my @group;
-
-                    while (@stack) {
-                        my $node = pop @stack;
-                        next if $visited->get($node);
-
-                        # Mark the node as visited
-                        $visited->set( $node, 1 );
-                        push @group, $node;
-
-                        # Find all potential duplicates for this node
-                        foreach my $other_id ( keys %thumbhashes ) {
-                            next if $node eq $other_id || $visited->get($other_id);
-
-                            # Calculate Hamming distance
-                            my $distance = 0;
-                            for ( my $i = 0; $i < length( $thumbhashes{$node} ); $i++ ) {
-                                $distance++
-                                  if substr( $thumbhashes{$node}, $i, 1 ) ne substr( $thumbhashes{$other_id}, $i, 1 );
-                                last if $distance > $threshold;    # Early exit if threshold exceeded
-                            }
-
-                            # If within threshold, add to stack for further exploration
-                            if ( $distance <= $threshold ) {
-                                $logger->debug("Found potential duplicate: $node and $other_id with distance $distance");
-                                push @stack, $other_id;
-                            }
-                        }
-                    }
-
-                    # Add the discovered group to redis
-                    # to avoid redudnant groups in different orders - sort and composite key
-                    if ( @group && scalar @group >= 2 ) {
-                        @group = sort @group;
-                        my $composite_key = join '', map { substr( $_, 0, 10 ) } @group;
-                        my $group_json    = encode_json( \@group );
-                        $logger->debug("duplicate group '$composite_key': $group_json");
-                        $redis->hset( "LRR_DUPLICATE_GROUPS", "dupgp_$composite_key", $group_json );
-                    }
-                }
-
-                $redis->quit();
-            };
-
-            eval {
-                if (IS_UNIX) {
-                    mce_loop {
-                        $sub->( @{$_} );
-                    }
-                    \@ids;
-                    MCE::Loop->finish;
-                } else {
-                    $sub->(@ids);
-                }
-            };
-
+            my ( $job, $threshold ) = @_;
+            LANraragi::Model::Duplicates::scan($threshold);
             $job->finish( {} );
-
-            # Crashes on Windows so don't run it there
-            if (IS_UNIX) {
-                MCE::Shared->stop;
-            }
         }
     );
 
