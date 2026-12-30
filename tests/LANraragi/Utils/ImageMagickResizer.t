@@ -12,6 +12,7 @@ use Cwd qw(getcwd);
 
 my $cwd = getcwd();
 require "$cwd/tests/mocks.pl";
+require "$cwd/tests/LANraragi/Utils/downsample_for_hashing.pl";
 
 my $module = Test::MockModule->new('LANraragi::Utils::Logging');
 $module->redefine('get_logger', get_logger_mock());
@@ -54,5 +55,8 @@ note("testing thumbnail resizing");
     my $width = $img->Get('width');
     is($width, 500, "Thumbnail width is 500");
 }
+
+note("testing downsample for hashing");
+test_downsample_for_hashing( LANraragi::Utils::ImageMagickResizer->new );
 
 done_testing();
