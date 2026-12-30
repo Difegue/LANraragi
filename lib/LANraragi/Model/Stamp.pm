@@ -343,4 +343,58 @@ sub deserialize_stamp_list {
     return $decoded;
 }
 
+sub build_stamps_map {
+    my ($cursor) = @_;
+
+    $cursor //= 0;
+
+    my $redis  = LANraragi::Model::Config->get_redis;
+    my $logger = get_logger( "Stamps", "lanraragi" );
+
+    my %map;
+    my $processed = 0;
+    my $limit = LANraragi::Model::Config->get_pagesize;
+
+    while ($processed < $limit) {
+        # Set a count of remaining result spots to reduce chance of leftovers
+        my ($next_cursor, $stamp_ids) = $redis->scan(
+            $cursor,
+            MATCH => 'STAMPS_*',
+            COUNT => $limit - $processed
+        );
+
+        $cursor = $next_cursor;
+
+        foreach my $stamp_id (@$stamp_ids) {
+            my %stamp_hash = $redis->hgetall($stamp_id);
+
+            my $archive_id = $stamp_hash{archive_id};
+
+            next unless defined $archive_id;
+
+            my ($page) = $stamp_id =~ /^STAMPS_(.*?)_\d+$/;
+
+            next unless defined $page;
+
+            # If the incidence exists, skip it to ensure that the results among the limit are different
+            next if exists $map{$archive_id}{$page};
+
+            $map{$archive_id}{$page} = 1;
+            $processed++;
+
+            # This causes that if leftovers of stamps_ids remain, they are lost when we hit the limit, because the next
+            # request will use the next cursor value. Either we return the values even if it's over the limit, or we define a 
+            # separate mechanism to report those values with this type of pagination
+            last if $processed >= $limit;
+        }
+
+        last if $cursor == 0;
+    }
+
+    return {
+        data        => \%map,
+        next_cursor => $cursor
+    };
+}
+
 1;
